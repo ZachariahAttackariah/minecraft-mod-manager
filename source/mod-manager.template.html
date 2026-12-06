@@ -3106,6 +3106,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       var ex = extOf(r);
       if (ex.pin) badges.push(h("span", { class: "mark pin", title: "Pinned: Update all leaves it on this version" + (r.held ? ". " + r.held.versionNumber + " is out" : "") }, icon("pin")));
       if (r.held && r.held.why === "skipped") badges.push(h("span", { class: "mark", title: "Skipping the " + r.held.versionNumber + " update" }, icon("skip")));
+      if (r.held && r.held.why === "needed") badges.push(h("span", { class: "mark pin", title: "Kept on this version: " + r.held.by + ", and " + r.held.versionNumber + " (the newest) doesn't fit that" }, icon("pin")));
       if (ex.note) badges.push(h("span", { class: "mark note", title: ex.note }, icon("note")));
       if (isAlways(r)) badges.push(h("span", { class: "mark always", title: "Shared: the app adds this mod to every instance it manages (see the Shared tab)" }, icon("layers")));
       if (r.status !== "missing" && isNewRow(r)) badges.push(h("span", { class: "badge new", title: "Added or changed in the last " + NEW_DAYS + " days" }, "new"));
@@ -3130,6 +3131,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
         // An available update is a button beside the others, so it never adds a line to the row.
         if (r.update) actions.append(h("button", { type: "button", class: "act upd", "data-action": "update", disabled: isBusy || !connected,
           title: "Update from " + (r.mr ? r.mr.versionNumber : "this version") + " to " + r.update.versionNumber + " (" + (r.mr && r.mr.source === "curseforge" ? "CurseForge" : "Modrinth") + (r.update.type && r.update.type !== "release" ? ", " + r.update.type : "") + ")" +
+            (r.update.within ? ". Not the newest (" + r.update.newest + "): " + r.update.within : "") +
             (r.mr && r.mr.downloadsAllowed === false ? ". The author only allows downloads from CurseForge's website, so this opens its page." : ""),
           "aria-label": "Update " + r.name + " to " + r.update.versionNumber }, icon("up")));
         actions.append(
@@ -9705,7 +9707,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
   function addMissing(fixes, opts) {
     var turnOn = fixes.filter(function (f) { return f.action === "enable"; }).map(function (f) { return f.file; });
     var copy = fixes.filter(function (f) { return f.action === "copy-from-server"; }).map(function (f) { return f.file; });
-    var install = fixes.filter(function (f) { return f.action === "install"; }).map(function (f) { return { id: f.id, "for": f["for"] }; });
+    var install = fixes.filter(function (f) { return f.action === "install"; }).map(function (f) { return { id: f.id, "for": f["for"], range: f.range }; });
     var parts = [], manual = [];
     var steps = Promise.resolve();
     turnOn = turnOn.filter(function (f, i) { return turnOn.indexOf(f) === i; });

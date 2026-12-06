@@ -295,8 +295,9 @@ namespace MinecraftModManager
                             continue;
                         }
                         Dictionary<string, object> current = VersionByHash[hash];
-                        Dictionary<string, object> latest = UpdateFor(hash);
-                        if (latest == null) throw new UserError("Already up to date.");
+                        string heldBy, within;
+                        Dictionary<string, object> latest = FittingUpdate(BoundedNeeds(modsDir), modsDir, name, hash, out heldBy, out within);
+                        if (latest == null) throw new UserError(heldBy != null ? "Stays on this version: " + heldBy + "." : "Already up to date.");
                         string from = S(current, "date_published") ?? "", to = S(latest, "date_published") ?? "";
                         List<Dictionary<string, object>> between = ProjectVersions(S(current, "project_id"))
                             .Where(v => string.CompareOrdinal(S(v, "date_published") ?? "", from) > 0 && string.CompareOrdinal(S(v, "date_published") ?? "", to) <= 0).ToList();

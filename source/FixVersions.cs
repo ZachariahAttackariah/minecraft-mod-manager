@@ -150,20 +150,27 @@ namespace MinecraftModManager
         }
 
         // The newest other version of `file` that leaves every requirement satisfied (and passes `extra`).
-        // direction: +1 only newer versions, -1 only older ones, 0 either.
-        static VersionPick BestReplacement(FolderState s, string file, Func<JarMeta, bool> extra, int maxLooks, int direction)
+        // direction: +1 only newer versions, -1 only older ones, 0 either. likely: versions whose names look right
+        // (in the range a mod needs, VersionNeeds.cs) are opened first, up to 12 of them, before maxLooks others.
+        static VersionPick BestReplacement(FolderState s, string file, Func<JarMeta, bool> extra, int maxLooks, int direction, Func<VersionPick, bool> likely = null)
         {
-            int looked = 0;
-            foreach (VersionPick p in VersionsOf(s.Dir, file))
+            int looked = 0, likelyLooks = 0;
+            List<VersionPick> versions = VersionsOf(s.Dir, file);
+            if (likely != null) versions = versions.OrderByDescending(p => likely(p)).ToList(); // stable: newest first within each group
+            foreach (VersionPick p in versions)
             {
                 if (direction != 0 && p.Newer == -direction) continue;
-                if (looked++ >= maxLooks || JobStopped()) break;
+                if (JobStopped()) break;
+                if (likely != null && likely(p)) { if (likelyLooks++ >= 12) continue; }
+                else if (looked++ >= maxLooks) break;
                 JarMeta meta = InspectPick(p);
                 if (meta == null) continue;
                 if ((extra == null || extra(meta)) && Acceptable(s, meta, file)) return p;
             }
             return null;
         }
+
+        static string PickFileName(VersionPick p) { return S(p.Raw, "filename") ?? S(p.Raw, "fileName"); }
 
         static string ModVersionIn(JarMeta meta, string id)
         {
@@ -211,7 +218,7 @@ namespace MinecraftModManager
                         DepInfo need = current.Deps.FirstOrDefault(d => d.Id != null && d.Id.Equals(depId, StringComparison.OrdinalIgnoreCase));
                         if (pick == null && need != null && provider != null)
                         {
-                            pick = BestReplacement(s, provider, m => InRange(ModVersionIn(m, depId), need.Range), 8, 0);
+                            pick = BestReplacement(s, provider, m => InRange(ModVersionIn(m, depId), need.Range), 8, 0, v => NamesFit(v.Number, PickFileName(v), need.Range) == true);
                             if (pick != null) pick.Reason = "the version " + name + " needs";
                         }
                         if (pick == null && need != null && nestedIn != null) pick = SeparateLibrary(s, depId, need.Range, file);
@@ -285,10 +292,14 @@ namespace MinecraftModManager
                 else
                     foreach (Dictionary<string, object> f in CfFiles(c.CurseForgeId))
                         versions.Add(new VersionPick { Site = "curseforge", VersionId = "cf:" + CfId(Get(f, "id")), Number = S(f, "displayName"), Raw = f, ProjectId = "cf:" + c.CurseForgeId });
-                int looked = 0;
+                // Names in the range first (VersionNeeds.cs): up to 12 of those, then 8 others.
+                versions = versions.OrderByDescending(v => NamesFit(v.Number, PickFileName(v), range) == true).ToList();
+                int looked = 0, likelyLooks = 0;
                 foreach (VersionPick v in versions)
                 {
-                    if (looked++ >= 8) break;
+                    if (JobStopped()) break;
+                    if (NamesFit(v.Number, PickFileName(v), range) == true) { if (likelyLooks++ >= 12) continue; }
+                    else if (looked++ >= 8) break;
                     JarMeta meta = InspectPick(v);
                     if (meta == null || !InRange(ModVersionIn(meta, depId), range) || !Acceptable(s, meta, null)) continue;
                     v.NewJar = true;

@@ -3,6 +3,11 @@
 What changed in Minecraft Mod Manager, newest first. The app shows this under Settings → Changelog,
 and after an update it offers what's new since the last time it was opened.
 
+## 2026-12-06
+- Updates respect what other mods need: when a mod needs another in a specific version or range (say exactly 1.5.4, or 1.5.x), updating that one stays inside it. The update offered is the newest version every such mod accepts (hover the update arrow to see why it isn't the newest), or none, with a pin mark saying which mod keeps it there. Update all follows the same rule.
+- Fixing "needs version X" problems in the pre-launch check now tries the versions whose names match the needed range first, so an older version far down the list is found instead of giving up after the newest few.
+- Adding a missing mod that another mod needs in a specific version or range installs a version inside it, not just the newest.
+
 ## 2026-11-11
 - Packs have a details page like mods: click a resource pack's, data pack's or shader pack's name (or Details… in its right-click menu). Overview with its description, on/off (or use this shader), update, share, delete, the file, version, pack format, author, license and downloads, its links and its full Modrinth description; a Gallery; and Versions with changelogs, where any version can be switched to (the old file goes to the Recycle Bin, and the pack stays on, or the shader in use, with its settings). Packs Modrinth doesn't know show what the pack says about itself.
 - Search by author: type @ and a name in the search bar (for example @CaptTatsu) and press Enter to see everything they've made, mods, resource packs, data packs and shader packs, on Modrinth and CurseForge. Capitals don't matter. Searching for words that are exactly an author's name offers a link to their page too.

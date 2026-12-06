@@ -226,6 +226,7 @@ namespace MinecraftModManager
         {
             int found = 0;
             List<FileInfo> jarList = jars.ToList();
+            Dictionary<string, List<VersionNeed>> needs = showUpdates ? BoundedNeeds(modsDir) : null; // VersionNeeds.cs
             Dictionary<string, Dictionary<string, object>> matches = CfIdentify(jarList);
             List<FileInfo> unmatched = jarList.Where(j => !matches.ContainsKey(j.Name)).ToList();
             // Matching by mod id asks CurseForge per jar: six at a time (each answer is kept), then in order.
@@ -246,13 +247,16 @@ namespace MinecraftModManager
                 Dictionary<string, object> match = p.Value, file = D(Get(match, "file"));
                 Dictionary<string, object> mod = CfMod(CfId(Get(match, "id")));
                 if (mod == null) continue;
-                Dictionary<string, object> latest = showUpdates ? CfUpdateFor(match) : null;
+                Dictionary<string, object> newest = showUpdates ? CfUpdateFor(match) : null;
+                string heldBy = null, within = null;
+                Dictionary<string, object> latest = newest == null ? null : FittingCfUpdate(needs, modsDir, p.Key, match, out heldBy, out within);
                 string key = "cf:" + CfId(Get(mod, "id"));
-                string held = latest == null ? null : UpdateHeld(modsDir, key, "cf:" + CfId(Get(latest, "fileId")));
+                string held = latest != null ? UpdateHeld(modsDir, key, "cf:" + CfId(Get(latest, "fileId"))) : heldBy != null ? "needed" : null;
                 Dictionary<string, object> heldUpdate = null;
                 if (held != null)
                 {
-                    heldUpdate = Obj("versionId", "cf:" + CfId(Get(latest, "fileId")), "versionNumber", S(latest, "filename"), "type", CfReleaseName(Get(latest, "releaseType")), "why", held);
+                    Dictionary<string, object> shown = latest ?? newest;
+                    heldUpdate = Obj("versionId", "cf:" + CfId(Get(shown, "fileId")), "versionNumber", S(shown, "filename"), "type", CfReleaseName(Get(shown, "releaseType")), "why", held, "by", heldBy);
                     latest = null;
                 }
                 if (latest != null) updates++;
@@ -260,7 +264,8 @@ namespace MinecraftModManager
                 mods[p.Key] = Obj("source", "curseforge", "loose", Bool(match, "loose"), "cfModId", CfId(Get(mod, "id")), "projectId", null, "slug", null,
                     "url", CfUrl(mod), "title", S(mod, "name"), "description", S(mod, "summary"), "icon", CfIcon(mod), "clientSide", null, "serverSide", null,
                     "versionNumber", S(file, "displayName"), "versionType", CfReleaseName(Get(file, "releaseType")), "held", heldUpdate, "downloadsAllowed", CfDownloadsAllowed(mod),
-                    "update", latest == null ? null : Obj("versionId", "cf:" + CfId(Get(latest, "fileId")), "versionNumber", S(latest, "filename"), "type", CfReleaseName(Get(latest, "releaseType"))));
+                    "update", latest == null ? null : Obj("versionId", "cf:" + CfId(Get(latest, "fileId")), "versionNumber", S(latest, "filename"), "type", CfReleaseName(Get(latest, "releaseType")),
+                        "within", within, "newest", within == null ? null : S(newest, "filename")));
             }
             return found;
         }
@@ -326,8 +331,9 @@ namespace MinecraftModManager
         static string CfUpdateJar(string dir, string name, Dictionary<string, object> match, List<string> notes)
         {
             Dictionary<string, object> mod = CfMod(CfId(Get(match, "id")));
-            Dictionary<string, object> latest = CfUpdateFor(match);
-            if (mod == null || latest == null) throw new UserError(name + " is already up to date.");
+            string heldBy, within;
+            Dictionary<string, object> latest = FittingCfUpdate(BoundedNeeds(dir), dir, name, match, out heldBy, out within);
+            if (mod == null || latest == null) throw new UserError(heldBy != null ? name + " stays on this version: " + heldBy + ", and no newer version fits that." : name + " is already up to date.");
             if (UpdateHeld(dir, "cf:" + CfId(Get(mod, "id")), null) == "pinned") throw new UserError(name + " is pinned to this version. Unpin it to update.");
             AssertNotInUse(ResolveModFile(dir, name));
             bool disabled = name.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase);
@@ -345,8 +351,9 @@ namespace MinecraftModManager
         static Dictionary<string, object> CfChangelogEntry(string name, Dictionary<string, object> match)
         {
             Dictionary<string, object> mod = CfMod(CfId(Get(match, "id")));
-            Dictionary<string, object> latest = CfUpdateFor(match);
-            if (mod == null || latest == null) throw new UserError("Already up to date.");
+            string heldBy, within;
+            Dictionary<string, object> latest = FittingCfUpdate(BoundedNeeds(modsDir), modsDir, name, match, out heldBy, out within);
+            if (mod == null || latest == null) throw new UserError(heldBy != null ? "Stays on this version: " + heldBy + "." : "Already up to date.");
             long modId = CfId(Get(mod, "id")), fileId = CfId(Get(latest, "fileId"));
             Dictionary<string, object> current = D(Get(match, "file"));
             long currentId = CfId(Get(current, "id"));

@@ -1489,16 +1489,25 @@ namespace MinecraftModManager
 
                 var mods = new Dictionary<string, object>();
                 int updates = 0;
+                // Version ranges other mods need (VersionNeeds.cs): updates stay inside them.
+                Dictionary<string, List<VersionNeed>> needs = updatesChecked ? BoundedNeeds(modsDir) : null;
                 foreach (KeyValuePair<string, string> pair in hashes)
                 {
                     Dictionary<string, object> version = VersionByHash[pair.Value];
                     if (version == null) continue;
                     Dictionary<string, object> project;
                     ProjectById.TryGetValue(S(version, "project_id") ?? "", out project);
-                    Dictionary<string, object> latest = UpdateFor(pair.Value);
-                    string held = latest == null ? null : UpdateHeld(modsDir, S(version, "project_id"), S(latest, "id"));
+                    Dictionary<string, object> newest = UpdateFor(pair.Value);
+                    string heldBy = null, within = null;
+                    Dictionary<string, object> latest = newest == null ? null : FittingUpdate(needs, modsDir, pair.Key, pair.Value, out heldBy, out within);
+                    string held = latest != null ? UpdateHeld(modsDir, S(version, "project_id"), S(latest, "id")) : heldBy != null ? "needed" : null;
                     Dictionary<string, object> heldUpdate = null;
-                    if (held != null) { heldUpdate = Obj("versionId", S(latest, "id"), "versionNumber", S(latest, "version_number"), "type", S(latest, "version_type"), "why", held); latest = null; }
+                    if (held != null)
+                    {
+                        Dictionary<string, object> shown = latest ?? newest;
+                        heldUpdate = Obj("versionId", S(shown, "id"), "versionNumber", S(shown, "version_number"), "type", S(shown, "version_type"), "why", held, "by", heldBy);
+                        latest = null;
+                    }
                     if (latest != null) updates++;
                     mods[pair.Key] = Obj(
                         "loose", Bool(version, "loose"),
@@ -1512,7 +1521,8 @@ namespace MinecraftModManager
                         "clientSide", S(project, "client_side"),
                         "serverSide", S(project, "server_side"),
                         "versionNumber", S(version, "version_number"),
-                        "update", latest == null ? null : Obj("versionId", S(latest, "id"), "versionNumber", S(latest, "version_number"), "type", S(latest, "version_type")));
+                        "update", latest == null ? null : Obj("versionId", S(latest, "id"), "versionNumber", S(latest, "version_number"), "type", S(latest, "version_type"),
+                            "within", within, "newest", within == null ? null : S(newest, "version_number")));
                 }
                 int onModrinth = mods.Count, onCurseForge = 0;
                 string cfError = null;
@@ -1874,8 +1884,10 @@ namespace MinecraftModManager
                         }
                         if (!LatestByHash.ContainsKey(hash)) CheckLatest(dir, new List<string> { hash });
                         Dictionary<string, object> current = VersionByHash[hash];
-                        Dictionary<string, object> latest = UpdateFor(hash);
-                        if (latest == null) throw new UserError(name + " is already up to date.");
+                        // Read again for each jar: an update earlier in this batch can change what the others need.
+                        string heldBy, within;
+                        Dictionary<string, object> latest = FittingUpdate(BoundedNeeds(dir), dir, name, hash, out heldBy, out within);
+                        if (latest == null) throw new UserError(heldBy != null ? name + " stays on this version: " + heldBy + ", and no newer version fits that." : name + " is already up to date.");
                         if (UpdateHeld(dir, S(current, "project_id"), S(latest, "id")) == "pinned") throw new UserError(name + " is pinned to this version. Unpin it to update.");
                         string newFile = ReplaceWithVersion(dir, name, current, latest, "Updated   ", notes);
                         results.Add(Obj("file", name, "newFile", newFile));

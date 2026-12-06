@@ -810,7 +810,7 @@ namespace MinecraftModManager
                     else
                         NoteMissing(issues, missingSeen, "install:" + dep.Id.ToLowerInvariant(),
                             dep.Id + (dep.Range != null && dep.Range != "*" ? " (" + DescribeRange(dep.Range) + ")" : ""), ", which isn't installed", sideNote, owner, jar.Name, null,
-                            Obj("action", "install", "id", dep.Id, "for", jar.Name, "query", dep.Id));
+                            Obj("action", "install", "id", dep.Id, "for", jar.Name, "query", dep.Id, "range", dep.Range));
                 }
             }
             // What the mods' code itself needs, beyond what they declare (DeepCheck.cs). A mod already reported

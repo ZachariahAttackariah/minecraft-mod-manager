@@ -69,10 +69,10 @@ namespace MinecraftModManager
             var done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (Dictionary<string, object> item in items)
             {
-                string id = Str(item, "id"), forFile = Str(item, "for");
+                string id = Str(item, "id"), forFile = Str(item, "for"), range = Str(item, "range");
                 if (!done.Add(id)) continue;
                 if (JobStopped()) { results.Add(Obj("id", id, "error", "Stopped before this one.")); continue; }
-                try { results.Add(InstallOneMissing(dir, id, forFile, dryRun)); }
+                try { results.Add(InstallOneMissing(dir, id, forFile, dryRun, range)); }
                 catch (UserError ex) { results.Add(Obj("id", id, "error", ex.Message)); }
             }
             return Obj("ok", true, "results", results);
@@ -214,11 +214,24 @@ namespace MinecraftModManager
             return ids;
         }
 
-        static Dictionary<string, object> InstallOneMissing(string dir, string id, string forFile, bool dryRun)
+        static Dictionary<string, object> InstallOneMissing(string dir, string id, string forFile, bool dryRun, string range = null)
         {
             // Already provided by a jar here (turned on meanwhile, or installed with another one)?
             if (new DirectoryInfo(dir).GetFiles("*.jar").Any(f => GetJarMeta(f).Mods.Concat(GetJarMeta(f).Nested).Any(m => string.Equals(m.Id, id, StringComparison.OrdinalIgnoreCase))))
                 return Obj("id", id, "already", true);
+
+            // The mod that needs it asks for a range with an upper end: the newest version inside it (VersionNeeds.cs).
+            if (HasUpperBound(range))
+            {
+                VersionPick v = SeparateLibrary(ReadFolderState(), id, range, forFile);
+                if (v == null)
+                    throw new UserError("Couldn't find " + id + " " + DescribeRange(range) + " (what " + (forFile ?? "the mod that needs it") + " asks for) on Modrinth" + (CfReady ? " or CurseForge" : "") +
+                        " for Minecraft " + gameVersion + " with " + LoaderName() + ", or that version doesn't fit with the rest of the mods.");
+                if (dryRun) return Obj("id", id, "would", id + " " + v.Number, "site", v.Site, "how", "the version " + (forFile ?? "the mod") + " needs");
+                string saved = InstallExactVersion(v);
+                Log("Added missing " + id + " -> " + saved + " (" + DescribeRange(range) + ", as " + (forFile ?? "a mod") + " needs)");
+                return Obj("id", id, "file", saved, "title", id + " " + v.Number, "how", "the version " + (forFile ?? "the mod") + " needs", "also", new List<object>(), "notes", null);
+            }
 
             List<DepCandidate> candidates = DepCandidates(dir, id, forFile);
             DepCandidate chosen = null, pageOnly = null;
