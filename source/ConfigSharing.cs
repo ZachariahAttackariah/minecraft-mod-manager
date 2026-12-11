@@ -26,7 +26,7 @@ namespace MinecraftModManager
     static partial class Program
     {
         // Leftovers and caches, not settings. Client configs are shared between instances (unlike the server).
-        static readonly Regex SkipSharedConfig = new Regex(@"(\.bak|\.bak-[^\\]*|\.old|\.tmp|\.dat|\.log|\.lock|\.cache|\.db|\.zip|\.jar)$|^jei\\world\\|-\d+\.toml\.bak$",
+        static readonly Regex SkipSharedConfig = new Regex(@"(\.bak|\.bak-[^\\]*|\.old|\.tmp|\.dat|\.log|\.lock|\.cache|\.db|\.zip|\.jar)$|\.sync-conflict-|^jei\\world\\|-\d+\.toml\.bak$",
             RegexOptions.IgnoreCase);
         const long MaxSharedConfig = 1 << 20;
         static readonly object ConfigShareLock = new object();

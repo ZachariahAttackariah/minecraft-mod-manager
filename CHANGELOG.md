@@ -3,6 +3,9 @@
 What changed in Minecraft Mod Manager, newest first. The app shows this under Settings → Changelog,
 and after an update it offers what's new since the last time it was opened.
 
+## 2026-12-11
+- Automatic config sharing (game to server, and between instances) skips Syncthing conflict copies (files with `.sync-conflict-` in the name). They are leftovers, not settings, and were being copied to the server as if they were.
+
 ## 2026-12-06
 - Updates respect what other mods need: when a mod needs another in a specific version or range (say exactly 1.5.4, or 1.5.x), updating that one stays inside it. The update offered is the newest version every such mod accepts (hover the update arrow to see why it isn't the newest), or none, with a pin mark saying which mod keeps it there. Update all follows the same rule.
 - Fixing "needs version X" problems in the pre-launch check now tries the versions whose names match the needed range first, so an older version far down the list is found instead of giving up after the newest few.

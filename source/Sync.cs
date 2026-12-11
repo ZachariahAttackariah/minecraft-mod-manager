@@ -292,7 +292,7 @@ namespace MinecraftModManager
 
         // ---------- Configs ----------
 
-        static readonly Regex SkipConfig = new Regex(@"(\.bak|\.bak-[^\\]*|\.old|\.tmp|\.dat|\.log|\.lock|\.cache)$|[-_.]client[-_.]|(^|\\)client\\|^jei\\world\\|-\d+\.toml\.bak$",
+        static readonly Regex SkipConfig = new Regex(@"(\.bak|\.bak-[^\\]*|\.old|\.tmp|\.dat|\.log|\.lock|\.cache)$|\.sync-conflict-|[-_.]client[-_.]|(^|\\)client\\|^jei\\world\\|-\d+\.toml\.bak$",
             RegexOptions.IgnoreCase);
 
         sealed class ConfigItem
