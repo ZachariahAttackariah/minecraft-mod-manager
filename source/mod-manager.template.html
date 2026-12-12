@@ -546,6 +546,11 @@ html[data-desc="off"] .row .desc-line { display: none; }
 .note-pop { position: fixed; z-index: 30; max-width: min(380px, calc(100vw - 24px)); padding: 8px 11px 9px; font-size: 13px; line-height: 1.45; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--c-client); border-radius: 6px; box-shadow: var(--shadow-lg); pointer-events: none; }
 .note-pop .k { display: flex; align-items: center; gap: 5px; margin-bottom: 3px; font: 700 11px/1 var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--c-client); }
 .note-pop .k svg { width: 12px; height: 12px; }
+.note-pop .k.co { color: var(--warn); }
+.note-pop .co-line + .k { margin-top: 8px; }
+button.mark { padding: 3px; margin: -3px; font: inherit; background: none; border: 0; border-radius: 4px; }
+button.mark:hover, button.mark:focus-visible { background: var(--sunken); outline: none; }
+@media (hover: none) { button.mark { padding: 7px; margin: -7px; } } /* a finger-sized tap target, same layout */
 .note-input { width: 100%; min-height: 44px; padding: 8px 10px; font: 400 13.5px/1.45 var(--font-body); color: var(--ink); background: var(--sunken); border: 1px solid var(--line); border-radius: 3px; resize: vertical; }
 .det-extras { margin-top: 14px; }
 .dx { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13.5px; }
@@ -590,6 +595,10 @@ button.chip[aria-pressed="true"] { background: color-mix(in srgb, var(--c) 32%, 
 .act.upd { opacity: 1; }
 .act.delete:hover { color: var(--danger-fg); }
 .act:disabled { cursor: default; opacity: 0.3; }
+/* Locked by Check out: greyed out however the row is hovered or picked, the switch grey whether on or off. */
+.row .act.locked, .row:hover .act.locked, .row.is-selected .act.locked, .row:focus-within .act.locked { opacity: 0.35; cursor: not-allowed; color: var(--muted); background: none; border-color: transparent; }
+.act.sw-btn.locked .sw, .act.sw-btn.locked:hover .sw { opacity: 1; background: var(--sunken); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted) 45%, transparent); }
+.act.sw-btn.locked .sw::after { background: var(--muted); }
 @media (hover: none) { .act { opacity: 1; } }
 
 .empty { display: grid; justify-items: start; gap: 10px; padding: 28px 12px; color: var(--muted); }
@@ -2911,6 +2920,12 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     if (isCheckoutCopy(r)) return "Borrowed: checked out from " + checkoutPlace(r.copyFrom) + (r.copyFrom && r.copyFrom.at ? " on " + r.copyFrom.at : "") + ". This is the copy to change; Check back in sends it home.";
     return "";
   }
+  // The short line the row's hover box gives.
+  function checkoutWhere(r) {
+    if (isCheckedOut(r)) return "To " + outToName(r) + (r.outTo && r.outTo.at ? ", " + r.outTo.at : "") + ". Change the copy there, then Check back in.";
+    if (isCheckoutCopy(r)) return "From " + checkoutPlace(r.copyFrom) + (r.copyFrom && r.copyFrom.at ? ", " + r.copyFrom.at : "") + ". Change it here, then Check back in to send it home.";
+    return "";
+  }
   // Drops checked-out mods from an action, saying so.
   function leaveCheckedOut(rows, what) {
     var held = rows.filter(isCheckedOut);
@@ -3245,8 +3260,9 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       if (r.held && r.held.why === "skipped") badges.push(h("span", { class: "mark", title: "Skipping the " + r.held.versionNumber + " update" }, icon("skip")));
       if (r.held && r.held.why === "needed") badges.push(h("span", { class: "mark pin", title: "Kept on this version: " + r.held.by + ", and " + r.held.versionNumber + " (the newest) doesn't fit that" }, icon("pin")));
       if (ex.note) badges.push(h("span", { class: "mark note", title: ex.note }, icon("note")));
-      if (isCheckedOut(r)) badges.push(h("span", { class: "mark checked-out", title: checkoutTitle(r) }, icon("lock")));
-      if (isCheckoutCopy(r)) badges.push(h("span", { class: "mark checkout-copy", title: checkoutTitle(r) }, icon("checkout")));
+      // Tapping the mark says where it went (or came from), for a phone, which has no hover.
+      if (isCheckedOut(r)) badges.push(h("button", { type: "button", class: "mark checked-out", "data-action": "checkout-info", "aria-label": checkoutTitle(r) }, icon("lock")));
+      if (isCheckoutCopy(r)) badges.push(h("button", { type: "button", class: "mark checkout-copy", "data-action": "checkout-info", "aria-label": checkoutTitle(r) }, icon("checkout")));
       if (isAlways(r)) badges.push(h("span", { class: "mark always", title: "Shared: the app adds this mod to every instance it manages (see the Shared tab)" }, icon("layers")));
       if (r.status !== "missing" && isNewRow(r)) badges.push(h("span", { class: "badge new", title: "Added or changed in the last " + NEW_DAYS + " days" }, "new"));
       if (r.status !== "missing" && currentView === "libraries" && !r.requiredBy)
@@ -3269,21 +3285,22 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
         var enable = r.status === "disabled";
         var held = isCheckedOut(r); // checked out: shown, but locked
         // An available update is a button beside the others, so it never adds a line to the row.
-        if (r.update) actions.append(h("button", { type: "button", class: "act upd", "data-action": "update", disabled: isBusy || !connected || held,
+        if (r.update) actions.append(h("button", { type: "button", class: "act upd" + (held ? " locked" : ""), "data-action": "update", disabled: isBusy || !connected || held,
           title: held ? "Checked out, so it stays on this version (" + r.update.versionNumber + " is out)" : "Update from " + (r.mr ? r.mr.versionNumber : "this version") + " to " + r.update.versionNumber + " (" + (r.mr && r.mr.source === "curseforge" ? "CurseForge" : "Modrinth") + (r.update.type && r.update.type !== "release" ? ", " + r.update.type : "") + ")" +
             (r.update.within ? ". Not the newest (" + r.update.newest + "): " + r.update.within : "") +
             (r.mr && r.mr.downloadsAllowed === false ? ". The author only allows downloads from CurseForge's website, so this opens its page." : ""),
           "aria-label": "Update " + r.name + " to " + r.update.versionNumber }, icon("up")));
         actions.append(
           // A switch: green with the knob right while the mod is on, grey with it left while it's off.
-          h("button", { type: "button", class: "act sw-btn" + (enable ? "" : " on"), "data-action": "toggle", disabled: isBusy || !connected || held,
+          h("button", { type: "button", class: "act sw-btn" + (enable ? "" : " on") + (held ? " locked" : ""), "data-action": "toggle", disabled: isBusy || !connected || held,
             role: "switch", "aria-checked": enable ? "false" : "true", title: held ? (enable ? "Off" : "On") + ". Checked out, so it stays that way" : enable ? "Off. Click to turn it on" : "On. Click to turn it off",
             "aria-label": r.name + " on" }, h("span", { class: "sw", "aria-hidden": "true" })),
-          h("button", { type: "button", class: "act delete", "data-action": "delete", disabled: isBusy || !connected || held,
+          h("button", { type: "button", class: "act delete" + (held ? " locked" : ""), "data-action": "delete", disabled: isBusy || !connected || held,
             title: held ? "Checked out, so it can't be deleted here" : "Delete…", "aria-label": "Delete " + r.name }, icon("trash")));
       }
       return h("div", { class: "row" + (sel ? " is-selected" : "") + (r.status === "disabled" ? " is-disabled" : "") + (r.status === "missing" ? " is-missing" : ""),
-          role: "row", "aria-selected": sel ? "true" : "false", "data-key": r.key, "aria-busy": busy[r.key] ? "true" : null, "data-note": ex.note || null },
+          role: "row", "aria-selected": sel ? "true" : "false", "data-key": r.key, "aria-busy": busy[r.key] ? "true" : null, "data-note": ex.note || null,
+          "data-checkout": isCheckedOut(r) ? "out" : isCheckoutCopy(r) ? "borrowed" : null },
         h("div", { class: "c-check", role: "cell" },
           h("button", { type: "button", class: "check", role: "checkbox", "aria-checked": sel ? "true" : "false", "aria-label": "Select " + r.name })),
         // "Off" sits on the icon, so a turned-off mod's row is no taller than the others.
@@ -3324,12 +3341,17 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       notePop = h("div", { class: "note-pop", role: "tooltip", hidden: true });
       document.body.append(notePop);
     }
-    notePop.replaceChildren(h("div", { class: "k" }, icon("note"), "Note"), row.getAttribute("data-note"));
+    // Where a checked-out mod went, or where a borrowed one came from, then its note.
+    var parts = [], co = row.getAttribute("data-checkout"), r = co && model ? model.byKey[row.getAttribute("data-key")] : null;
+    if (r) parts.push(h("div", { class: "k co" }, icon(co === "out" ? "lock" : "checkout"), co === "out" ? "Checked out" : "Borrowed"), h("div", { class: "co-line" }, checkoutWhere(r)));
+    if (row.getAttribute("data-note")) parts.push(h("div", { class: "k" }, icon("note"), "Note"), row.getAttribute("data-note"));
+    if (!parts.length) return;
+    notePop.replaceChildren.apply(notePop, parts);
     notePop.hidden = false;
     placeNote();
   }
   $("rows").addEventListener("mouseover", function (e) {
-    var row = e.target.closest(".row[data-note]");
+    var row = e.target.closest(".row[data-note], .row[data-checkout]");
     if (row === noteRow) return;
     hideNote();
     if (!row || !menuEl.hidden) return;
@@ -3346,7 +3368,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     var ex = extOf(r), m = r.mr || {};
     return [r.file, r.status, r.name, r.tracked, r.tags.join(","), r.topics.join(","), r.update ? r.update.versionNumber + "/" + r.update.type : "",
       m.versionNumber, m.source, m.downloadsAllowed, m.icon, m.url, r.logo, r.held ? r.held.versionNumber + "/" + r.held.why : "", !!ex.pin, ex.note || "",
-      isNewRow(r), !!r.requiredBy, r.version, !!busy[r.key], r.slug, currentView === "libraries", descOf(r),
+      isNewRow(r), !!r.requiredBy, r.version, !!busy[r.key], r.slug, currentView === "libraries", descOf(r), checkoutTitle(r),
       // Tags being filtered on come first on a row and show pressed; only rows that have one change.
       r.topics.filter(function (x) { return state.tags.indexOf(x) >= 0; }).join(",")].join("\u0001");
   }
@@ -10514,9 +10536,12 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     if (desc) body.append(h("p", { style: "margin:0 0 12px;font-size:15px" + (mr.description ? "" : ";white-space:pre-line") }, desc));
     var actions = h("div", { class: "row-actions" });
     if (connected && r.status !== "missing") {
-      if (r.update) actions.append(btn("Update to " + r.update.versionNumber, function () { closeDetails(); updateMods([r]); }, "primary"));
-      actions.append(btn(d.enabled ? "Turn off" : "Turn on", function () { setEnabled([r], !d.enabled); closeDetails(); }));
-      actions.append(btn("Delete…", function () { closeDetails(); askDelete([r]); }, "danger-outline"));
+      // A checked-out mod's buttons show, greyed out (CheckedOut.cs).
+      var locked = isCheckedOut(r), why = locked ? { disabled: true, title: "Checked out to " + outToName(r) + ", so it stays as it is here. Change the copy there, then Check back in." } : null;
+      if (r.update) actions.append(btn("Update to " + r.update.versionNumber, function () { closeDetails(); updateMods([r]); }, "primary", why));
+      actions.append(btn(d.enabled ? "Turn off" : "Turn on", function () { setEnabled([r], !d.enabled); closeDetails(); }, null, why));
+      actions.append(btn("Delete…", function () { closeDetails(); askDelete([r]); }, "danger-outline", why));
+      if (locked) actions.append(btn("Check back in", function () { closeDetails(); checkIn([r]); }));
     }
     body.append(actions);
     if (connected && r.status !== "missing") body.append(extrasBox(r));
@@ -13538,6 +13563,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       else if (kind === "details") openDetails(hit.row);
       else if (kind === "filter-tag") (e.ctrlKey || e.metaKey || e.altKey ? toggleExclude : toggleTag)(action.getAttribute("data-tag"));
       else if (kind === "delete") askDelete([hit.row]);
+      else if (kind === "checkout-info") toast(checkoutTitle(hit.row));
       return;
     }
     if (e.target.closest(".check")) { clickSelect(hit.row, e, true); return; }
