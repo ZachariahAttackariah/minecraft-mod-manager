@@ -2610,7 +2610,9 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
 
     rows.forEach(function (r) { r.tags.forEach(function (t) { if (order.indexOf(t) < 0) order.push(t); }); });
     if (order.indexOf(CHECKED_OUT) < 0) order.push(CHECKED_OUT); // always there to filter by (see isCheckedOut)
+    if (order.indexOf(BORROWED) < 0) order.push(BORROWED);
     if (!defs[CHECKED_OUT] || /Take the tag off/.test(defs[CHECKED_OUT])) { defs = Object.assign({}, defs); defs[CHECKED_OUT] = CHECKED_OUT_DESC; }
+    if (!defs[BORROWED]) { defs = Object.assign({}, defs); defs[BORROWED] = BORROWED_DESC; }
     // Check-outs (CheckedOut.cs): where this folder's checked-out mods went, and which mods here are copies
     // checked out from another list (found by mod id, which stays the same when the copy is updated).
     var lowerKeys = function (o) { var m = {}; if (o && typeof o === "object" && !Array.isArray(o)) Object.keys(o).forEach(function (k) { m[k.toLowerCase()] = o[k]; }); return m; };
@@ -2891,8 +2893,12 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
   // ticked by hand. The app refuses the same things itself.
   var CHECKED_OUT = "checked-out";
   var CHECKED_OUT_DESC = "Checked out to another mod list: the app leaves the original as it is (no turning on or off, deleting, updating, switching versions or moving it). Change the copy there, then Check back in.";
+  // Its partner: the copy in the list it was checked out to is tagged borrowed (also not ticked by hand).
+  var BORROWED = "borrowed";
+  var BORROWED_DESC = "Borrowed: checked out from another mod list, which keeps the original locked. Change it here, then Check back in to send it home.";
+  var CHECKOUT_TAGS = [CHECKED_OUT, BORROWED];
   function isCheckedOut(r) { return !!r && !!r.tags && r.tags.indexOf(CHECKED_OUT) >= 0; }
-  function isCheckoutCopy(r) { return !!r && !!r.copyFrom; }
+  function isCheckoutCopy(r) { return !!r && (!!r.copyFrom || (!!r.tags && r.tags.indexOf(BORROWED) >= 0 && r.status !== "missing")); }
   // A list a check-out names, by its name in Prism now when it's an instance (it may have been renamed).
   function checkoutPlace(rec) {
     if (!rec) return "another mod list";
@@ -2902,7 +2908,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
   function outToName(r) { return checkoutPlace(r && r.outTo); }
   function checkoutTitle(r) {
     if (isCheckedOut(r)) return "Checked out to " + outToName(r) + (r.outTo && r.outTo.at ? " on " + r.outTo.at : "") + ". The app leaves it as it is here: change the copy there, then Check back in.";
-    if (isCheckoutCopy(r)) return "Checked out from " + checkoutPlace(r.copyFrom) + (r.copyFrom.at ? " on " + r.copyFrom.at : "") + ". This is the copy to change; Check back in sends it home.";
+    if (isCheckoutCopy(r)) return "Borrowed: checked out from " + checkoutPlace(r.copyFrom) + (r.copyFrom && r.copyFrom.at ? " on " + r.copyFrom.at : "") + ". This is the copy to change; Check back in sends it home.";
     return "";
   }
   // Drops checked-out mods from an action, saying so.
@@ -3065,15 +3071,16 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       return currentView === "libraries" ? area.counts[t] > 0 || LIBRARY_TAGS.indexOf(t) >= 0 : LIBRARY_TAGS.indexOf(t) < 0;
     })
       .filter(function (t) { return !f || tagMatches(t, f) || state.tags.indexOf(t) >= 0 || state.excluded.indexOf(t) >= 0; });
-    // checked-out is pinned in its own little section at the top, apart from the other tags.
-    var pinCheckedOut = shownTags.indexOf(CHECKED_OUT) >= 0;
-    shownTags = shownTags.filter(function (t) { return t !== CHECKED_OUT; });
+    // checked-out and borrowed are pinned in their own little section at the top, apart from the other tags.
+    var pinned = CHECKOUT_TAGS.filter(function (t) { return shownTags.indexOf(t) >= 0; });
+    var pinCheckedOut = pinned.length > 0;
+    shownTags = shownTags.filter(function (t) { return CHECKOUT_TAGS.indexOf(t) < 0; });
     var lists = shownTags.filter(function (t) { return LIST_TAGS.test(t); });
     var topics = shownTags.filter(function (t) { return !LIST_TAGS.test(t); });
     var groups = lists.length && topics.length ? [["Topics", topics], ["Lists", lists]] : [["", shownTags]];
     if (!shownTags.length && !pinCheckedOut) grid.append(h("p", { class: "hint", style: "margin:0" }, "No tag matches “" + f + "”."));
     if (pinCheckedOut) {
-      tagCard(CHECKED_OUT);
+      pinned.forEach(function (t) { tagCard(t); });
       if (shownTags.length || currentView !== "libraries") grid.append(h("div", { class: "tag-pin-sep", role: "separator" }));
     }
     groups.forEach(function (g) {
@@ -4838,7 +4845,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
   }
   function tagItem(t) {
     var used = tagUsers(t).length;
-    var isSide = SIDE_TAGS.indexOf(t) >= 0 || t === CHECKED_OUT; // can't be renamed or deleted
+    var isSide = SIDE_TAGS.indexOf(t) >= 0 || CHECKOUT_TAGS.indexOf(t) >= 0; // can't be renamed or deleted
     var desc = model.defs[t] || "";
     var editing = editingTag === t;
     var hues = pref("tagHues") || {};
@@ -4848,7 +4855,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       h("label", { class: "dot pickable", title: "Pick a colour for " + t }, pick),
       h("div", null,
         h("div", null, h("span", { class: "tname" }, t), " ",
-          h("span", { class: "tmeta" }, "· " + count(used, "mod", "mods") + (t === CHECKED_OUT ? " · comes with Check out" : isSide ? " · side tag" : "")),
+          h("span", { class: "tmeta" }, "· " + count(used, "mod", "mods") + (CHECKOUT_TAGS.indexOf(t) >= 0 ? " · comes with Check out" : isSide ? " · side tag" : "")),
           hues[t] ? h("button", { type: "button", class: "linkish tcolor-reset", onclick: function () { setTagHue(t, null); } }, "automatic colour") : null),
         editing ? null : h("p", { class: "tdesc" + (desc ? "" : " empty") }, desc || "No description")),
       h("div", { class: "tactions" },
@@ -5281,13 +5288,15 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     var pinned = h("div", { class: "tag-pinned", role: "group", "aria-label": "Checked out" });
     var co = checkoutTargets(rows);
     var addCheckout = function (into) {
-      var make = function (label, title, fn) {
-        into.append(h("button", { type: "button", class: "tag-opt tag-checkout", style: "--c:" + colorOf(CHECKED_OUT), disabled: !connected, title: title,
+      var make = function (tag, label, title, fn) {
+        into.append(h("button", { type: "button", class: "tag-opt tag-checkout", style: "--c:" + colorOf(tag), disabled: !connected, title: title,
             onclick: function () { closeMenu(); fn(); } },
-          h("span", { class: "lockbox", "aria-hidden": "true" }, icon("lock")), h("span", null, CHECKED_OUT), h("span", { class: "ct" }, label)));
+          h("span", { class: "lockbox", "aria-hidden": "true" }, icon(tag === BORROWED ? "checkout" : "lock")), h("span", null, tag), h("span", { class: "ct" }, label)));
       };
-      if (co.back.length) make(single ? "Check back in" : "Check " + co.back.length + " back in", single ? checkoutTitle(co.back[0]) : CHECKED_OUT_DESC, function () { checkIn(co.back); });
-      if (co.out.length) make(single ? "Check out…" : "Check out " + co.out.length + "…", CHECKED_OUT_DESC, function () { sendDialog(co.out, { checkout: true }); });
+      var originals = co.back.filter(isCheckedOut), copies = co.back.filter(function (r) { return !isCheckedOut(r); });
+      if (originals.length) make(CHECKED_OUT, single ? "Check back in" : "Check " + originals.length + " back in", single ? checkoutTitle(originals[0]) : CHECKED_OUT_DESC, function () { checkIn(originals); });
+      if (copies.length) make(BORROWED, single ? "Check back in" : "Check " + copies.length + " back in", single ? checkoutTitle(copies[0]) : BORROWED_DESC, function () { checkIn(copies); });
+      if (co.out.length) make(CHECKED_OUT, single ? "Check out…" : "Check out " + co.out.length + "…", CHECKED_OUT_DESC, function () { sendDialog(co.out, { checkout: true }); });
     };
     var hasTag = function (t) { return rows.some(function (r) { return r.tags.indexOf(t) >= 0; }); };
     if (tagsOnTop.at !== menuOpenedAt) tagsOnTop = { at: menuOpenedAt, on: {}, seen: {} };
@@ -5316,8 +5325,8 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       pinned.replaceChildren();
       var f = menuTagFilter.q;
       var shown = model.order.filter(function (t) { return !f || tagMatches(t, f); });
-      var pin = shown.indexOf(CHECKED_OUT) >= 0;
-      shown = shown.filter(function (t) { return t !== CHECKED_OUT; });
+      var pin = shown.indexOf(CHECKED_OUT) >= 0 || shown.indexOf(BORROWED) >= 0;
+      shown = shown.filter(function (t) { return CHECKOUT_TAGS.indexOf(t) < 0; });
       if (pin) addCheckout(pinned);
       pinned.hidden = !pinned.childNodes.length;
       var onTop = shown.filter(function (t) { return tagsOnTop.on[t]; });

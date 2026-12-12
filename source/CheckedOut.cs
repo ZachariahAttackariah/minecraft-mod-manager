@@ -12,8 +12,8 @@
 //    name) and "checkedOutFrom" in the other (by mod id, so it still matches after the copy is updated). Folders
 //    inside a Prism instance are kept by instance and path within it as well, so another computer that syncs
 //    the folders finds them under its own user folder.
-//  - checked-out isn't ticked or unticked by hand: it comes and goes with these two. It can't be renamed or
-//    deleted. Folders whose tags belong to another tool (LinkedTags.cs) can't check out or take check-outs, but
+//  - The copy gets the "borrowed" tag, checked-out's partner. Neither is ticked or unticked by hand: they come
+//    and go with these two, and neither can be renamed or deleted. Folders whose tags belong to another tool (LinkedTags.cs) can't check out or take check-outs, but
 //    a "Checked out" tag there still locks a mod.
 
 using System;
@@ -26,6 +26,10 @@ namespace MinecraftModManager
     static partial class Program
     {
         const string CheckedOutTag = "checked-out";
+        // Its partner, on the copy in the list it was checked out to.
+        const string BorrowedTag = "borrowed";
+        const string BorrowedDescription = "Borrowed: checked out from another mod list, which keeps the original locked. Change it here, then Check back in to send it home.";
+        static bool IsCheckoutTag(string tag) { return tag == CheckedOutTag || tag == BorrowedTag; }
         const string CheckedOutDescription = "Checked out to another mod list: the app leaves the original as it is (no turning on or off, deleting, updating, switching versions or moving it). Change the copy there, then Check back in.";
 
         // The jars (names without .disabled) of a folder that are checked out.
@@ -152,7 +156,9 @@ namespace MinecraftModManager
                 string path = ResolveModFile(src, f);
                 string key = BaseJarName(f);
                 if (held.Contains(key)) { notes.Add(key + " is checked out already."); continue; }
-                if (KeyIn(copiesHere, WorkKey(MainId(new FileInfo(path)), key)) != null) { notes.Add(key + " is itself a checked-out copy: check it back in first."); continue; }
+                if (KeyIn(copiesHere, WorkKey(MainId(new FileInfo(path)), key)) != null
+                    || (srcTags != null && srcTags.Mods.Any(kv => string.Equals(BaseJarName(kv.Key), key, StringComparison.OrdinalIgnoreCase) && kv.Value.Contains(BorrowedTag))))
+                { notes.Add(key + " is borrowed from another mod list: check it back in first."); continue; }
                 names.Add(Path.GetFileName(path));
             }
             var pasted = new List<string>();
@@ -191,6 +197,19 @@ namespace MinecraftModManager
                         string wk = WorkKey(id, key), oldBack = KeyIn(froms, wk);
                         if (oldBack != null) froms.Remove(oldBack);
                         froms[wk] = back;
+                    }
+                    // The copies are marked borrowed.
+                    int bdef = dd.Tags.FindIndex(t => t.Key == BorrowedTag);
+                    if (bdef >= 0) dd.Tags[bdef] = new KeyValuePair<string, string>(BorrowedTag, BorrowedDescription);
+                    else dd.Tags.Add(new KeyValuePair<string, string>(BorrowedTag, BorrowedDescription));
+                    foreach (string name in pasted)
+                    {
+                        string key = BaseJarName(name);
+                        string modKey = dd.Mods.Keys.FirstOrDefault(k => string.Equals(BaseJarName(k), key, StringComparison.OrdinalIgnoreCase)) ?? key;
+                        List<string> tags;
+                        if (!dd.Mods.TryGetValue(modKey, out tags)) { tags = new List<string>(); dd.Mods[modKey] = tags; }
+                        tags.Remove(CheckedOutTag);
+                        if (!tags.Contains(BorrowedTag)) tags.Add(BorrowedTag);
                     }
                     SaveTagsDoc(sp, sd);
                     SaveTagsDoc(dp, dd);
@@ -238,6 +257,20 @@ namespace MinecraftModManager
             }
             Dictionary<string, object> froms = ExtraObj(hereDoc, "checkedOutFrom", false);
             string fk = KeyIn(froms, WorkKey(MainId(jar), key));
+            if (fk == null && hereDoc.Mods.Any(kv => string.Equals(BaseJarName(kv.Key), key, StringComparison.OrdinalIgnoreCase) && kv.Value.Contains(BorrowedTag)))
+            {
+                // Marked borrowed, but with no note of where from: it just stops being borrowed.
+                lock (FileLock)
+                {
+                    string hp = Path.Combine(here, "mod-tags.json");
+                    TagsDoc hd = LoadTagsDoc(hp);
+                    foreach (KeyValuePair<string, List<string>> kv in hd.Mods)
+                        if (string.Equals(BaseJarName(kv.Key), key, StringComparison.OrdinalIgnoreCase)) kv.Value.Remove(BorrowedTag);
+                    SaveTagsDoc(hp, hd);
+                }
+                notes.Add(key + " had no note of where it was borrowed from, so it's just not borrowed any more.");
+                return key;
+            }
             if (fk == null) throw new UserError(key + " isn't checked out.");
             Dictionary<string, object> back = D(froms[fk]);
             string src = ResolveFolderRef(back);
@@ -295,7 +328,10 @@ namespace MinecraftModManager
                 TagsDoc sd = LoadTagsDoc(sp);
                 foreach (KeyValuePair<string, List<string>> kv in sd.Mods)
                     if (string.Equals(BaseJarName(kv.Key), key, StringComparison.OrdinalIgnoreCase) || string.Equals(BaseJarName(kv.Key), finalKey, StringComparison.OrdinalIgnoreCase))
+                    {
                         kv.Value.Remove(CheckedOutTag);
+                        kv.Value.Remove(BorrowedTag); // a copy that came home in place of a missing original brings its tags
+                    }
                 Dictionary<string, object> outs = ExtraObj(sd, "checkouts", false);
                 foreach (string k in new[] { KeyIn(outs, key), KeyIn(outs, finalKey) }.Where(k => k != null).Distinct()) outs.Remove(k);
                 DropEmptyExtra(sd, "checkouts");
@@ -313,8 +349,12 @@ namespace MinecraftModManager
                             if (back != null && string.Equals(S(back, "file"), key, StringComparison.OrdinalIgnoreCase) && SamePath(ResolveFolderRef(back) ?? "", src)) froms.Remove(k);
                         }
                         DropEmptyExtra(dd, "checkedOutFrom");
-                        SaveTagsDoc(dp, dd);
                     }
+                    // A copy that couldn't go to the Recycle Bin stays, but isn't borrowed any more.
+                    if (work != null)
+                        foreach (KeyValuePair<string, List<string>> kv in dd.Mods)
+                            if (string.Equals(BaseJarName(kv.Key), BaseJarName(work.Name), StringComparison.OrdinalIgnoreCase)) kv.Value.Remove(BorrowedTag);
+                    SaveTagsDoc(dp, dd);
                 }
             }
             Log("Checkin   " + finalKey + " back into " + srcLabel + (destLabel != null ? " from " + destLabel : ""));

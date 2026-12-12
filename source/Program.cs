@@ -2007,8 +2007,8 @@ namespace MinecraftModManager
             {
                 if (!TagName.IsMatch(tag))
                     throw new UserError("\"" + tag + "\" isn't a valid tag name. Use lowercase letters, numbers, - or _ (up to 32 characters).");
-                if (tag == CheckedOutTag) // (CheckedOut.cs)
-                    throw new UserError(CheckedOutTag + " comes and goes with Check out… and Check back in (right-click a mod), so it isn't ticked by hand.");
+                if (IsCheckoutTag(tag)) // (CheckedOut.cs)
+                    throw new UserError(tag + " comes and goes with Check out… and Check back in (right-click a mod), so it isn't ticked by hand.");
             }
             List<string> jarKeys = keys.Select(NormalizeKey).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
@@ -2021,7 +2021,7 @@ namespace MinecraftModManager
                 {
                     if (!order.Contains(tag))
                     {
-                        doc.Tags.Add(new KeyValuePair<string, string>(tag, tag == CheckedOutTag ? CheckedOutDescription : ""));
+                        doc.Tags.Add(new KeyValuePair<string, string>(tag, tag == CheckedOutTag ? CheckedOutDescription : tag == BorrowedTag ? BorrowedDescription : ""));
                         order.Add(tag);
                     }
                 }
@@ -2107,13 +2107,14 @@ namespace MinecraftModManager
                 string path = TagsPath();
                 TagsDoc doc = LoadTagsDoc(path);
                 int index = doc.Tags.FindIndex(t => t.Key == name);
-                if (index < 0 && name != CheckedOutTag && !doc.Mods.Values.Any(tags => tags.Contains(name))) throw new UserError("There's no tag called " + name + " any more. Refresh and try again.");
+                if (index < 0 && !IsCheckoutTag(name) && !doc.Mods.Values.Any(tags => tags.Contains(name))) throw new UserError("There's no tag called " + name + " any more. Refresh and try again.");
                 bool renaming = newName != name;
                 if (renaming)
                 {
                     if (SideTags.Contains(name)) throw new UserError(name + " is a side tag the app relies on, so it can't be renamed.");
-                    if (name == CheckedOutTag) throw new UserError(CheckedOutTag + " is a tag the app relies on (it keeps a mod from being changed), so it can't be renamed.");
+                    if (IsCheckoutTag(name)) throw new UserError(name + " is a tag the app relies on (it comes and goes with Check out and Check back in), so it can't be renamed.");
                     CheckTagName(newName);
+                    if (IsCheckoutTag(newName)) throw new UserError(newName + " is a tag the app keeps for Check out and Check back in, so another tag can't take its name.");
                     if (doc.Tags.Any(t => t.Key == newName) || doc.Mods.Values.Any(tags => tags.Contains(newName)))
                         throw new UserError("There's already a tag called " + newName + ".");
                 }
@@ -2143,7 +2144,7 @@ namespace MinecraftModManager
             if (string.IsNullOrEmpty(name)) throw new UserError("No tag was chosen.");
             RequireOwnTags(modsDir);
             if (SideTags.Contains(name)) throw new UserError(name + " is a side tag the app relies on, so it can't be deleted.");
-            if (name == CheckedOutTag) throw new UserError(CheckedOutTag + " is a tag the app relies on (it keeps a mod from being changed), so it can't be deleted. Take it off the mods instead.");
+            if (IsCheckoutTag(name)) throw new UserError(name + " is a tag the app relies on (it comes and goes with Check out and Check back in), so it can't be deleted. Check the mods back in instead.");
             lock (FileLock)
             {
                 string path = TagsPath();
