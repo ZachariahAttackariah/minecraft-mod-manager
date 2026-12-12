@@ -911,6 +911,12 @@ namespace MinecraftModManager
                     case "/api/mods/send":
                         SendJson(ctx, 200, SendMods(StrList(body, "files"), Str(body, "to"), Bool(body, "move")));
                         return;
+                    case "/api/mods/checkout":
+                        SendJson(ctx, 200, CheckOutMods(StrList(body, "files"), Str(body, "to")));
+                        return;
+                    case "/api/mods/checkin":
+                        SendJson(ctx, 200, CheckInMods(StrList(body, "files")));
+                        return;
                     case "/api/always/add-packs":
                         SendJson(ctx, 200, AddSharedPacksFromPlace(Str(body, "kind"), Str(body, "place"), StrList(body, "names")));
                         return;
@@ -2001,6 +2007,8 @@ namespace MinecraftModManager
             {
                 if (!TagName.IsMatch(tag))
                     throw new UserError("\"" + tag + "\" isn't a valid tag name. Use lowercase letters, numbers, - or _ (up to 32 characters).");
+                if (tag == CheckedOutTag) // (CheckedOut.cs)
+                    throw new UserError(CheckedOutTag + " comes and goes with Check out… and Check back in (right-click a mod), so it isn't ticked by hand.");
             }
             List<string> jarKeys = keys.Select(NormalizeKey).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 

@@ -479,6 +479,7 @@ html[data-desc="off"] .row .desc-line { display: none; }
 .mark.note { color: var(--c-client); }
 .mark.always { color: var(--accent); }
 .mark.checked-out { color: var(--warn); }
+.mark.checkout-copy { color: var(--accent); }
 .menu-held { font-weight: 500; color: var(--warn); }
 .always-list { display: grid; gap: 6px; }
 .always-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
@@ -759,6 +760,9 @@ kbd { padding: 1px 5px; font: 500 11.5px/1.4 var(--font-mono); color: var(--ink)
 .tag-options { display: grid; gap: 1px; max-height: 300px; overflow: auto; }
 .tag-pinned { display: grid; margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
 .tag-pinned[hidden] { display: none; }
+.tag-checkout .lockbox { flex: none; display: grid; place-items: center; width: 15px; height: 15px; color: color-mix(in srgb, var(--c) 70%, var(--muted)); }
+.tag-checkout .lockbox svg { width: 14px; height: 14px; }
+.tag-checkout .ct { color: var(--accent); font-weight: 600; }
 .tag-opt { --c: var(--c-x3); display: flex; align-items: center; gap: 9px; width: 100%; padding: 6px 8px; font: 600 13px/1.2 var(--font-body); text-align: left; color: var(--ink); background: none; border: 0; border-radius: 4px; cursor: pointer; }
 .tag-opt:hover, .tag-opt:focus-visible { background: var(--sunken); outline: none; }
 .tag-opt .box { flex: none; display: grid; place-items: center; width: 15px; height: 15px; border: 1.5px solid color-mix(in srgb, var(--c) 70%, var(--muted)); border-radius: 3px; }
@@ -813,6 +817,13 @@ html[data-anim="on"] .lightbox { animation: fade-in 0.14s ease-out; }
 html[data-anim="off"] .toast { animation: none; }
 .toast .msg { flex: 1 1 auto; min-width: 0; max-height: min(40vh, 320px); max-height: min(40dvh, 320px); overflow-y: auto; overflow-wrap: anywhere; overscroll-behavior: contain; scrollbar-width: thin; }
 .toast .x { display: inline-grid; place-items: center; margin-left: -4px; color: var(--muted); }
+.toast.has-details .msg { cursor: pointer; }
+.toast .more { color: var(--muted); white-space: nowrap; }
+#note-scrim { z-index: 60; }
+.dialog.note-dialog { width: min(560px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); grid-template-rows: auto minmax(0, 1fr) auto; }
+.dialog.note-dialog .drawer-close { margin: -6px -8px 0 0; }
+.note-list { display: grid; gap: 8px; margin: 0; padding: 12px 0 12px 18px; font-size: 14px; color: var(--ink); }
+.note-list li { overflow-wrap: anywhere; }
 .toast button { padding: 0; font-weight: 600; color: var(--accent-fg); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
 html[data-anim="on"] :is(.tag-card, .legend-item, .btn, .pill, .act, .check, .row) { transition: border-color 120ms ease, background-color 120ms ease, opacity 120ms ease; }
 /* Small, quick motion where something changes state (all off under Settings › Animation › Reduce):
@@ -2289,6 +2300,13 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
   <div><button class="btn" type="button" id="copy-close">Close</button></div>
 </div>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div class="scrim" id="note-scrim" hidden>
+  <div class="dialog note-dialog" role="dialog" aria-modal="true" aria-labelledby="note-title">
+    <div class="dialog-head"><h2 id="note-title">Messages</h2><button class="drawer-close" type="button" id="note-close" aria-label="Close"><span data-icon="clear"></span></button></div>
+    <div class="scroll" id="note-body"></div>
+    <div class="actions"><button class="btn" type="button" id="note-copy">Copy all</button></div>
+  </div>
+</div>
 
 <script>
 (function () {
@@ -2327,6 +2345,8 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     note: [["path", { d: "M3.5 2.5h6l3 3v8h-9z" }], ["path", { d: "M9.5 2.5v3h3" }], ["path", { d: "M5.5 8.5h5M5.5 11h3.5" }]],
     skip: [["path", { d: "M3 4l5 4-5 4z" }], ["path", { d: "M8 4l5 4-5 4z" }]],
     lock: [["rect", { x: "3.5", y: "7", width: "9", height: "6.5", rx: "1.2" }], ["path", { d: "M5.5 7V5a2.5 2.5 0 0 1 5 0v2" }]],
+    unlock: [["rect", { x: "3.5", y: "7", width: "9", height: "6.5", rx: "1.2" }], ["path", { d: "M5.5 7V5a2.5 2.5 0 0 1 4.9-.7" }]],
+    checkout: [["path", { d: "M8.5 4.5V3.3a.8.8 0 0 0-.8-.8H2.3a.8.8 0 0 0-.8.8v9.4c0 .4.4.8.8.8h5.4a.8.8 0 0 0 .8-.8v-1.2" }], ["path", { d: "M5.5 8h9" }], ["path", { d: "M11.5 5l3 3-3 3" }], ["circle", { cx: "4.5", cy: "8", r: "1" }]],
     chev: [["path", { d: "M4 6l4 4 4-4" }]],
     gear: [["path", { d: "M6.6 1.5h2.8l.4 1.9 1.3.7 1.8-.7 1.4 2.4-1.4 1.3v1.6l1.4 1.3-1.4 2.4-1.8-.7-1.3.7-.4 1.9H6.6l-.4-1.9-1.3-.7-1.8.7-1.4-2.4 1.4-1.3V7.1L1.7 5.8l1.4-2.4 1.8.7 1.3-.7z" }], ["circle", { cx: "8", cy: "8", r: "2.2" }]],
     folder: [["path", { d: "M1.75 4.25v8a1 1 0 0 0 1 1h10.5a1 1 0 0 0 1-1v-6.5a1 1 0 0 0-1-1H8L6.5 3.25H2.75a1 1 0 0 0-1 1z" }]],
@@ -2589,8 +2609,17 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     });
 
     rows.forEach(function (r) { r.tags.forEach(function (t) { if (order.indexOf(t) < 0) order.push(t); }); });
-    if (order.indexOf(CHECKED_OUT) < 0) order.push(CHECKED_OUT); // always offered (see isCheckedOut)
-    if (!defs[CHECKED_OUT]) { defs = Object.assign({}, defs); defs[CHECKED_OUT] = CHECKED_OUT_DESC; }
+    if (order.indexOf(CHECKED_OUT) < 0) order.push(CHECKED_OUT); // always there to filter by (see isCheckedOut)
+    if (!defs[CHECKED_OUT] || /Take the tag off/.test(defs[CHECKED_OUT])) { defs = Object.assign({}, defs); defs[CHECKED_OUT] = CHECKED_OUT_DESC; }
+    // Check-outs (CheckedOut.cs): where this folder's checked-out mods went, and which mods here are copies
+    // checked out from another list (found by mod id, which stays the same when the copy is updated).
+    var lowerKeys = function (o) { var m = {}; if (o && typeof o === "object" && !Array.isArray(o)) Object.keys(o).forEach(function (k) { m[k.toLowerCase()] = o[k]; }); return m; };
+    var outs = lowerKeys(doc && doc.checkouts), froms = lowerKeys(doc && doc.checkedOutFrom);
+    rows.forEach(function (r) {
+      r.outTo = isCheckedOut(r) ? outs[r.key.toLowerCase()] || {} : null;
+      var from = froms[r.modId ? String(r.modId).toLowerCase() : "file:" + r.key.toLowerCase()];
+      r.copyFrom = from && typeof from === "object" && r.status !== "missing" ? from : null;
+    });
     // Colours follow the order in the file, so sorting never changes a tag's colour.
     var colorTopics = order.filter(function (t) { return SIDE_TAGS.indexOf(t) < 0; });
     // Tags show A to Z everywhere (Settings > Mod list can keep the file's order); client and server stay first.
@@ -2617,7 +2646,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     present.forEach(function (r) { byStatus[r.status]++; });
     var byKey = {};
     rows.forEach(function (r) { byKey[r.key] = r; });
-    var built = { rows: rows, present: present, byKey: byKey, order: order, defs: defs, counts: counts, byStatus: byStatus,
+    var built = { rows: rows, present: present, byKey: byKey, order: order, defs: defs, counts: counts, byStatus: byStatus, linked: !!s.tagsLinked,
       topics: order.filter(function (t) { return SIDE_TAGS.indexOf(t) < 0; }), colorTopics: colorTopics, tagsProblem: tagsProblem,
       defsSig: JSON.stringify(defs) + "|" + order.join(",") };
     applyScan(built);
@@ -2855,17 +2884,49 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     };
   }
 
-  // The checked-out tag: offered in every folder, and the app changes nothing about a mod that has it (no
-  // turning on or off, deleting, updating, switching versions or moving it out). Its tags still change, so the
-  // tag can come off again. The app refuses the same things itself (CheckedOut.cs).
+  // Checking out (CheckedOut.cs): "Check out…" puts a copy of a mod in another mod list, where the copy is the
+  // one to change, and the original here gets the checked-out tag: the app changes nothing about it (no turning
+  // on or off, deleting, updating, switching versions or moving it out), though its other tags still change.
+  // "Check back in", on either one, brings the copy home if it was changed and takes the lock off. The tag isn't
+  // ticked by hand. The app refuses the same things itself.
   var CHECKED_OUT = "checked-out";
-  var CHECKED_OUT_DESC = "Checked out: the app leaves these mods as they are (no turning on or off, deleting, updating, switching versions or moving them). Take the tag off to change them again.";
+  var CHECKED_OUT_DESC = "Checked out to another mod list: the app leaves the original as it is (no turning on or off, deleting, updating, switching versions or moving it). Change the copy there, then Check back in.";
   function isCheckedOut(r) { return !!r && !!r.tags && r.tags.indexOf(CHECKED_OUT) >= 0; }
+  function isCheckoutCopy(r) { return !!r && !!r.copyFrom; }
+  // A list a check-out names, by its name in Prism now when it's an instance (it may have been renamed).
+  function checkoutPlace(rec) {
+    if (!rec) return "another mod list";
+    var live = rec.instance && inst.data ? inst.data.instances.filter(function (it) { return it.id === rec.instance; })[0] : null;
+    return (live && live.name) || rec.name || "another mod list";
+  }
+  function outToName(r) { return checkoutPlace(r && r.outTo); }
+  function checkoutTitle(r) {
+    if (isCheckedOut(r)) return "Checked out to " + outToName(r) + (r.outTo && r.outTo.at ? " on " + r.outTo.at : "") + ". The app leaves it as it is here: change the copy there, then Check back in.";
+    if (isCheckoutCopy(r)) return "Checked out from " + checkoutPlace(r.copyFrom) + (r.copyFrom.at ? " on " + r.copyFrom.at : "") + ". This is the copy to change; Check back in sends it home.";
+    return "";
+  }
   // Drops checked-out mods from an action, saying so.
   function leaveCheckedOut(rows, what) {
     var held = rows.filter(isCheckedOut);
-    if (held.length) toast((held.length === 1 ? held[0].name + " is checked out, so it isn't " : count(held.length, "mod is", "mods are") + " checked out, so they aren't ") + what + ". Take the checked-out tag off first.");
+    if (held.length) toast((held.length === 1 ? held[0].name + " is checked out to " + outToName(held[0]) + ", so it isn't " : count(held.length, "mod is", "mods are") + " checked out, so they aren't ") + what + ". Change the checked-out copy, or Check back in first.");
     return rows.filter(function (r) { return !isCheckedOut(r); });
+  }
+  // Mods that can be checked out (not already, not a copy, not shared), and ones that can be checked back in.
+  function checkoutTargets(rows) {
+    var present = rows.filter(function (r) { return r.status !== "missing"; });
+    return {
+      out: model && model.linked ? [] : present.filter(function (r) { return !isCheckedOut(r) && !isCheckoutCopy(r) && !isAlways(r); }),
+      back: model && model.linked ? [] : present.filter(function (r) { return isCheckedOut(r) || isCheckoutCopy(r); })
+    };
+  }
+  function checkIn(rows) {
+    if (!rows.length || !connected) return;
+    track("Checking in", api("POST", "/api/mods/checkin", { files: rows.map(function (r) { return r.file; }) })).then(function (res) {
+      var n = res.checkedIn.length;
+      var one = n === 1 && rows.length === 1 ? rows[0] : null;
+      toast([n ? "Checked " + (one ? one.name : count(n, "mod", "mods")) + " back in." : "Nothing was checked back in."].concat(res.notes || []));
+      return refresh(true);
+    }, function (e) { toast(e.message); });
   }
 
   // ---------- Rendering ----------
@@ -3177,7 +3238,8 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       if (r.held && r.held.why === "skipped") badges.push(h("span", { class: "mark", title: "Skipping the " + r.held.versionNumber + " update" }, icon("skip")));
       if (r.held && r.held.why === "needed") badges.push(h("span", { class: "mark pin", title: "Kept on this version: " + r.held.by + ", and " + r.held.versionNumber + " (the newest) doesn't fit that" }, icon("pin")));
       if (ex.note) badges.push(h("span", { class: "mark note", title: ex.note }, icon("note")));
-      if (isCheckedOut(r)) badges.push(h("span", { class: "mark checked-out", title: CHECKED_OUT_DESC }, icon("lock")));
+      if (isCheckedOut(r)) badges.push(h("span", { class: "mark checked-out", title: checkoutTitle(r) }, icon("lock")));
+      if (isCheckoutCopy(r)) badges.push(h("span", { class: "mark checkout-copy", title: checkoutTitle(r) }, icon("checkout")));
       if (isAlways(r)) badges.push(h("span", { class: "mark always", title: "Shared: the app adds this mod to every instance it manages (see the Shared tab)" }, icon("layers")));
       if (r.status !== "missing" && isNewRow(r)) badges.push(h("span", { class: "badge new", title: "Added or changed in the last " + NEW_DAYS + " days" }, "new"));
       if (r.status !== "missing" && currentView === "libraries" && !r.requiredBy)
@@ -3362,6 +3424,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     visible().forEach(function (r) { shown[r.key] = true; });
     var hidden = rows.filter(function (r) { return !shown[r.key]; }).length;
     var g = groupTargets(rows);
+    var co = checkoutTargets(rows);
     var keys = rows.map(function (r) { return r.key; });
     bar.append(
       h("span", { class: "sel-count" }, count(rows.length, "mod", "mods") + " selected",
@@ -3374,6 +3437,8 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
         g.present.length ? h("button", { type: "button", class: "btn danger-outline", disabled: !connected, onclick: function () { askDelete(g.present); } }, "Delete " + g.present.length + "…") : null,
         // Just an icon, so the bar doesn't grow a second line when a mod is picked (the list would jump down).
         g.present.length ? h("button", { type: "button", class: "btn icon-btn", disabled: !connected, title: "Move to another instance…", "aria-label": "Move to another instance", onclick: function () { sendDialog(g.present); } }, icon("move")) : null,
+        co.out.length ? h("button", { type: "button", class: "btn icon-btn", disabled: !connected, title: "Check out " + count(co.out.length, "mod", "mods") + " to another mod list…", "aria-label": "Check out to another mod list", onclick: function () { sendDialog(co.out, { checkout: true }); } }, icon("checkout")) : null,
+        co.back.length ? h("button", { type: "button", class: "btn icon-btn", disabled: !connected, title: "Check " + count(co.back.length, "mod", "mods") + " back in", "aria-label": "Check back in", onclick: function () { checkIn(co.back); } }, icon("unlock")) : null,
         h("button", { type: "button", class: "btn", onclick: function (e) {
           var rect = e.currentTarget.getBoundingClientRect();
           openMenu(keys, rect.left, rect.bottom + 6, e.currentTarget);
@@ -4783,7 +4848,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       h("label", { class: "dot pickable", title: "Pick a colour for " + t }, pick),
       h("div", null,
         h("div", null, h("span", { class: "tname" }, t), " ",
-          h("span", { class: "tmeta" }, "· " + count(used, "mod", "mods") + (t === CHECKED_OUT ? " · always offered" : isSide ? " · side tag" : "")),
+          h("span", { class: "tmeta" }, "· " + count(used, "mod", "mods") + (t === CHECKED_OUT ? " · comes with Check out" : isSide ? " · side tag" : "")),
           hues[t] ? h("button", { type: "button", class: "linkish tcolor-reset", onclick: function () { setTagHue(t, null); } }, "automatic colour") : null),
         editing ? null : h("p", { class: "tdesc" + (desc ? "" : " empty") }, desc || "No description")),
       h("div", { class: "tactions" },
@@ -5134,7 +5199,8 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     var single = rows.length === 1;
     var g = groupTargets(rows);
     var actions = h("div", { class: "menu-col menu-actions" }, h("div", { class: "menu-head" }, single ? rows[0].name : count(rows.length, "mod", "mods") + " selected",
-      g.held.length ? h("span", { class: "menu-held", title: CHECKED_OUT_DESC }, single ? " · checked out" : " · " + g.held.length + " checked out") : null));
+      g.held.length ? h("span", { class: "menu-held", title: single ? checkoutTitle(rows[0]) : CHECKED_OUT_DESC }, single ? " · checked out to " + outToName(rows[0]) : " · " + g.held.length + " checked out") : null,
+      single && isCheckoutCopy(rows[0]) ? h("span", { class: "menu-held", title: checkoutTitle(rows[0]) }, " · checked out from " + checkoutPlace(rows[0].copyFrom)) : null));
     if (single && rows[0].status !== "missing") actions.append(menuItem("Details…", "info", function () { openDetails(rows[0]); }));
     // What it adds to the world, on the Features page (offered until the mods' data says it adds nothing).
     if (single && rows[0].status !== "missing" && (!feat.data || ["structures", "mobs", "ores", "biomes"].some(function (k) {
@@ -5184,6 +5250,10 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
           actions.append(menuItem(movable.length === 1 ? "Move to another instance…" : "Move " + movable.length + " to another instance…", "move", function () { sendDialog(movable); }));
         }
       }
+      // Check out to another mod list, and back in (CheckedOut.cs).
+      var co = checkoutTargets(rows);
+      if (co.out.length) actions.append(menuItem(single ? "Check out…" : "Check out " + co.out.length + "…", "checkout", function () { sendDialog(co.out, { checkout: true }); }));
+      if (co.back.length) actions.append(menuItem(single ? "Check back in" : "Check " + co.back.length + " back in", "unlock", function () { checkIn(co.back); }));
       var clipHere = clipNow();
       if (clipHere && clipHere.kind === "mods" && !clipHere.fromHere)
         actions.append(menuItem("Paste " + count(clipHere.count, "mod", "mods") + " from " + clipHere.from + " (Ctrl+V)", "paste", function () { clipPaste("mods", null); }));
@@ -5206,8 +5276,19 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     var single = rows.length === 1;
     var panel = h("div", { class: "menu-col menu-tags" }, h("div", { class: "menu-head" }, single ? "Tags" : "Tags · " + rows.length + " mods"));
     var list = h("div", { class: "tag-options", role: "group", "aria-label": "Tags" });
-    // checked-out has its own little section above the list, so it never scrolls away or moves around.
+    // checked-out has its own little section above the list, so it never scrolls away or moves around. It isn't
+    // ticked like the others: its spot offers Check out… and Check back in (CheckedOut.cs).
     var pinned = h("div", { class: "tag-pinned", role: "group", "aria-label": "Checked out" });
+    var co = checkoutTargets(rows);
+    var addCheckout = function (into) {
+      var make = function (label, title, fn) {
+        into.append(h("button", { type: "button", class: "tag-opt tag-checkout", style: "--c:" + colorOf(CHECKED_OUT), disabled: !connected, title: title,
+            onclick: function () { closeMenu(); fn(); } },
+          h("span", { class: "lockbox", "aria-hidden": "true" }, icon("lock")), h("span", null, CHECKED_OUT), h("span", { class: "ct" }, label)));
+      };
+      if (co.back.length) make(single ? "Check back in" : "Check " + co.back.length + " back in", single ? checkoutTitle(co.back[0]) : CHECKED_OUT_DESC, function () { checkIn(co.back); });
+      if (co.out.length) make(single ? "Check out…" : "Check out " + co.out.length + "…", CHECKED_OUT_DESC, function () { sendDialog(co.out, { checkout: true }); });
+    };
     var hasTag = function (t) { return rows.some(function (r) { return r.tags.indexOf(t) >= 0; }); };
     if (tagsOnTop.at !== menuOpenedAt) tagsOnTop = { at: menuOpenedAt, on: {}, seen: {} };
     model.order.forEach(function (t) {
@@ -5237,8 +5318,8 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       var shown = model.order.filter(function (t) { return !f || tagMatches(t, f); });
       var pin = shown.indexOf(CHECKED_OUT) >= 0;
       shown = shown.filter(function (t) { return t !== CHECKED_OUT; });
-      if (pin) addOptionInto(CHECKED_OUT, pinned);
-      pinned.hidden = !pin;
+      if (pin) addCheckout(pinned);
+      pinned.hidden = !pinned.childNodes.length;
       var onTop = shown.filter(function (t) { return tagsOnTop.on[t]; });
       var rest = shown.filter(function (t) { return !tagsOnTop.on[t]; });
       var side = rest.filter(function (t) { return SIDE_TAGS.indexOf(t) >= 0; });
@@ -5249,7 +5330,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       if (side.length && topics.length) list.append(h("hr"));
       topics.forEach(addOption);
       if (!model.order.length) list.append(h("p", { class: "tag-note" }, "No tags yet. Add the first one below."));
-      else if (!shown.length && !pin) list.append(h("p", { class: "tag-note" }, "No tag matches “" + f + "”."));
+      else if (!shown.length && pinned.hidden) list.append(h("p", { class: "tag-note" }, "No tag matches “" + f + "”."));
     };
     if (model.order.length) {
       var search = h("input", { type: "search", class: "menu-tag-filter", placeholder: "Search tags", autocomplete: "off", spellcheck: "false",
@@ -5258,7 +5339,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
         onkeydown: function (e) {
           if (e.key === "Escape" && e.target.value) { e.preventDefault(); e.stopPropagation(); e.target.value = ""; menuTagFilter.q = menuTagFilter.raw = ""; fill(); }
           else if (e.key === "ArrowDown") { var b = panel.querySelector(".tag-opt:not([disabled])"); if (b) { e.preventDefault(); b.focus(); } }
-          else if (e.key === "Enter") { var first = list.querySelector(".tag-opt:not([disabled])") || (menuTagFilter.q && pinned.querySelector(".tag-opt:not([disabled])")); if (first) { e.preventDefault(); first.click(); } }
+          else if (e.key === "Enter") { var first = list.querySelector(".tag-opt:not([disabled])"); if (first) { e.preventDefault(); first.click(); } }
         } });
       panel.append(search);
     }
@@ -5308,10 +5389,27 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
 
   // Messages stack at the bottom right, newest at the bottom, at most four. Each fades on its own timer;
   // hovering or tabbing into one keeps it up, so Undo can't vanish under the cursor. Returns the toast.
+  // A message made of many (a result and the notes that came with it) shows the first and how many more there
+  // are; clicking it opens every one in a panel. A list may be passed in (first the result, then each note).
+  function toastParts(msg) {
+    if (Array.isArray(msg)) return msg.filter(function (m) { return m != null && String(m).trim(); }).map(String);
+    var s = String(msg == null ? "" : msg);
+    return s.replace(/([.!?]["”)]?)\s+(?=["“(]?[A-Z0-9])/g, "$1\n").split("\n").filter(function (p) { return p.trim(); });
+  }
   function toast(msg, actionLabel, actionFn) {
     var stack = $("toasts");
-    var el = h("div", { class: "toast" }, h("span", { class: "msg" }, msg));
+    var parts = toastParts(msg), full = parts.join(" ");
+    var many = parts.length > 3 || (parts.length > 1 && full.length > 240);
+    var text = h("span", { class: "msg" }, many ? parts[0] : full);
+    var el = h("div", { class: "toast" + (many ? " has-details" : "") }, text);
     var timer = 0;
+    if (many) {
+      var open = function () { showToastDetails(parts); };
+      text.append(h("span", { class: "more" }, " +" + count(parts.length - 1, "more message", "more messages")));
+      text.title = "Click to read every message";
+      text.addEventListener("click", open);
+      el.append(h("button", { type: "button", class: "act-link", onclick: open }, "Details"));
+    }
     var arm = function (ms) { clearTimeout(timer); timer = setTimeout(function () { dismissToast(el); }, ms); };
     if (actionLabel) el.append(h("button", { type: "button", class: "act-link", onclick: function () { dismissToast(el); actionFn(); } }, actionLabel));
     if (Date.now() - lastJobEnd.at < 1500 && (lastJobEnd.failed || lastJobEnd.long))
@@ -5327,9 +5425,32 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     stack.scrollTop = stack.scrollHeight; // a stack taller than the window shows the newest
     // Long messages stay up longer (about 20 characters a second past the first 80), up to 20 seconds.
     var extra = Math.min(16000, Math.max(0, (el.querySelector(".msg").textContent.length - 80) * 50));
-    arm((actionLabel ? 8000 : 4200) + extra);
+    arm((actionLabel || many ? 8000 : 4200) + extra);
     return el;
   }
+  // Every message of a notification, one under another.
+  var noteReturn = null;
+  function showToastDetails(parts) {
+    if ($("note-scrim").hidden) noteReturn = document.activeElement;
+    $("note-body").replaceChildren(h("ul", { class: "note-list" }, parts.map(function (p) { return h("li", null, p); })));
+    $("note-body").scrollTop = 0;
+    $("note-scrim").hidden = false;
+    $("note-close").focus();
+  }
+  function closeToastDetails() {
+    $("note-scrim").hidden = true;
+    if (noteReturn && document.contains(noteReturn)) noteReturn.focus();
+    noteReturn = null;
+  }
+  $("note-scrim").addEventListener("mousedown", function (e) { if (e.target === $("note-scrim")) closeToastDetails(); });
+  $("note-close").addEventListener("click", closeToastDetails);
+  $("note-copy").addEventListener("click", function () {
+    copyText(Array.prototype.map.call($("note-body").querySelectorAll("li"), function (li) { return li.textContent; }).join("\n"), "Copied the messages");
+  });
+  // Escape closes it first, before anything under it.
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !$("note-scrim").hidden) { e.preventDefault(); e.stopPropagation(); closeToastDetails(); }
+  }, true);
   // Fades out, unless there are too many (then it goes at once).
   function dismissToast(el, now) {
     if (!el || !el.parentNode) return;
@@ -6693,10 +6814,13 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
   // ---------- Move to / Copy to another instance (SendMods in Clipboard.cs) ----------
   // Cut, switch instance and Paste in one step: the other instance is picked from a list and never opened.
   var lastSendTo = null; // the instance picked last time comes up picked again
-  function sendDialog(rows) {
+  // With { checkout: true } it checks them out instead (CheckedOut.cs): a copy goes to the list picked, and the
+  // originals stay here, locked, until they're checked back in.
+  function sendDialog(rows, opts) {
+    var checkout = !!(opts && opts.checkout);
     rows = rows.filter(function (r) { return r.status !== "missing"; });
     if (!rows.length || !connected) return;
-    var single = rows.length === 1, move = true, pick = null, deps = null, busy = false;
+    var single = rows.length === 1, move = !checkout, pick = null, deps = null, busy = false;
     var here = (server && server.prism && server.prism.instanceName) || folderLabel(server && server.modsDir);
     var t = server && server.target;
     // Shared mods go to every instance anyway, and one moved out would come straight back.
@@ -6710,9 +6834,11 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     var error = h("p", { class: "tag-error", role: "alert", hidden: true });
     var go = btn("", function () { submit(); }, "primary", { disabled: true });
 
-    [[true, "Move"], [false, "Copy"]].forEach(function (o) {
+    if (!checkout) [[true, "Move"], [false, "Copy"]].forEach(function (o) {
       seg.append(h("button", { type: "button", "aria-pressed": String(o[0] === move), onclick: function () { move = o[0]; draw(); } }, o[1]));
     });
+    var already = checkout ? send.filter(function (r) { return isCheckedOut(r) || isCheckoutCopy(r); }) : [];
+    if (checkout) send = send.filter(function (r) { return !isCheckedOut(r) && !isCheckoutCopy(r); });
 
     var sameGame = function (it) { return !t || !it.minecraft || (it.minecraft === t.gameVersion && it.loader === t.loader); };
     var places = function () {
@@ -6759,7 +6885,10 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       fillList();
       $("big-title").textContent = titleFor();
       var it = send.length === 1 ? "it" : "them";
-      about.textContent = (move
+      about.textContent = checkout
+        ? "A copy goes to the mod list you pick, with its tags and on/off: change " + it + " there. " + (send.length === 1 ? "The original stays" : "The originals stay") + " in " + here +
+          ", locked, until you Check back in (from either list). If the copy was changed, it replaces the original then."
+        : (move
         ? "Moving takes " + it + " out of " + here + " (to the Recycle Bin) once " + (send.length === 1 ? "the copy is" : "the copies are") + " in."
         : here + " keeps " + it + " too.") + " Tags and on/off come along" +
         (send.length === 1 ? ", and if it's already there it's skipped." : ", and any that are already there are skipped.");
@@ -6767,10 +6896,11 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       if (shared.length) lines.push(shared.length === 1 && single ? rows[0].name + " is shared across instances, so every instance gets it already." :
         count(shared.length, "of these is", "of these are") + " shared across instances, so they stay out of this (every instance gets them already).");
       if (move && deps && deps.length) lines.push("Careful: " + neededLines(deps).slice(0, 3).join("; ") + (deps.length > 3 ? "; and " + (deps.length - 3) + " more" : "") + ", which stay in " + here + ".");
+      if (already.length) lines.push((already.length === 1 && single ? rows[0].name + " is" : count(already.length, "of these is", "of these are")) + " checked out already, so " + (already.length === 1 ? "it stays" : "they stay") + " out of this.");
       if (move && heldOut.length) lines.push((heldOut.length === 1 && single ? rows[0].name + " is" : count(heldOut.length, "of these is", "of these are")) + " checked out, so " + (heldOut.length === 1 ? "it" : "they") + " can only be copied.");
       warn.textContent = lines.join(" ");
       warn.hidden = !lines.length;
-      go.textContent = (move ? "Move " : "Copy ") + (single ? "" : send.length + " ") + (pick ? "to " + pick.name : "to…");
+      go.textContent = (checkout ? "Check out " : move ? "Move " : "Copy ") + (single ? "" : send.length + " ") + (pick ? "to " + pick.name : "to…");
       go.disabled = busy || !pick || !send.length || !connected || (move && heldOut.length > 0);
     }
 
@@ -6780,6 +6910,23 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       error.hidden = true;
       draw();
       var to = pick, moving = move;
+      if (checkout) {
+        track("Checking out", api("POST", "/api/mods/checkout", { files: send.map(function (r) { return r.file; }), to: to.path })).then(function (res) {
+          lastSendTo = to.path;
+          closeBig();
+          var n = res.checkedOut.length;
+          var one = n === 1 ? send.filter(function (r) { return r.file === res.checkedOut[0]; })[0] : null;
+          toast([n ? "Checked out " + (one ? one.name : count(n, "mod", "mods")) + " to " + res.to + ". Change " + (n === 1 ? "it" : "them") + " there, then Check back in." : "Nothing was checked out."].concat(res.notes || []));
+          inst.data = null;
+          return refresh(true);
+        }, function (e) {
+          busy = false;
+          error.textContent = e.message;
+          error.hidden = false;
+          draw();
+        });
+        return;
+      }
       track(moving ? "Moving" : "Copying", api("POST", "/api/mods/send", { files: send.map(function (r) { return r.file; }), to: to.path, move: moving })).then(function (res) {
         lastSendTo = to.path;
         closeBig();
@@ -6798,16 +6945,16 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       });
     }
 
-    function titleFor() { return (move ? "Move " : "Copy ") + (single ? rows[0].name : count(rows.length, "mod", "mods")) + " to another instance"; }
-    var body = h("div", { class: "send-form" }, seg, list, about, warn, error);
-    openBig(titleFor(), "From " + here + ". Pick where " + (single ? "it goes." : "they go."), body, [btn("Cancel", closeBig), go]);
+    function titleFor() { return checkout ? "Check out " + (single ? rows[0].name : count(rows.length, "mod", "mods")) + " to another mod list" : (move ? "Move " : "Copy ") + (single ? rows[0].name : count(rows.length, "mod", "mods")) + " to another instance"; }
+    var body = h("div", { class: "send-form" }, checkout ? null : seg, list, about, warn, error);
+    openBig(titleFor(), "From " + here + ". Pick where " + (checkout ? (single ? "it's changed." : "they're changed.") : single ? "it goes." : "they go."), body, [btn("Cancel", closeBig), go]);
     draw();
     loadInstances().then(function () {
       draw();
       var first = list.querySelector('[aria-checked="true"]') || list.querySelector(".inst-item:not([disabled])");
       if (first) first.focus();
     });
-    if (send.length) dependentsThen(send, function (d) { deps = d; draw(); });
+    if (send.length && !checkout) dependentsThen(send, function (d) { deps = d; draw(); });
   }
 
 
@@ -10454,7 +10601,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     if (!v.versions.length) body.append(h("p", { class: "search-empty" }, site + " has no versions for " + target + "."));
     // A checked-out mod stays on its version: its versions and changelogs show, without switch buttons.
     var heldHere = !p && !pk && det.row && isCheckedOut(det.row);
-    if (heldHere && v.versions.length) body.append(h("p", { class: "hint", style: "margin:0 0 8px" }, "It's checked out, so it stays on this version. Take the checked-out tag off to switch."));
+    if (heldHere && v.versions.length) body.append(h("p", { class: "hint", style: "margin:0 0 8px" }, "It's checked out to " + outToName(det.row) + ", so it stays on this version here. Switch the copy there, then Check back in."));
     v.versions.forEach(function (ver) {
       var install = ver.installed || !connected || installedPreview || heldHere ? null : btn(pageOnly ? "Open page" : p ? (busyPreview ? "Installing…" : "Install this") : ver.newer ? "Update to this" : "Switch to this", function (e) {
         e.preventDefault();

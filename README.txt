@@ -107,10 +107,13 @@ Mods page
   tags beat shown ones. Settings > Mod list > Hiding a tag can make a second click hide instead.
   The Libraries page's tag panel shows the tags its libraries have (library among them); the Mods page's
   shows every tag but library.
-  checked-out is a tag every folder offers (it can't be renamed or deleted): the app leaves a mod with it as
-  it is. No turning it on or off, deleting, updating, switching versions, cutting or moving it; batch
-  actions, presets, version fixes, the problem-mod finder, snapshot restores and shared-mod updates pass it
-  by and say so. It can still be copied, and its details, configs and tags still work.
+  Check out... (right-click a mod) puts a copy in the mod list you pick, with its tags and on/off; change
+  the copy there. The original stays put with the checked-out tag, and the app leaves it as it is: no
+  turning it on or off, deleting, updating, switching versions, cutting or moving it; batch actions,
+  presets, version fixes, the problem-mod finder, snapshot restores and shared-mod updates pass it by and
+  say so. It can still be copied, and its details, configs and other tags still work. Check back in, from
+  either list, brings the copy home if it was changed (the old jar to the Recycle Bin), removes the copy
+  from the other list and takes the lock off. checked-out isn't ticked by hand.
   Detect (by "Where each jar installs") works out client only, server only or both for every jar, trusting
   in this order: the jar's metadata (clientSideOnly, a Fabric environment); its code (an entry point that
   only loads on the client or the server); Modrinth's client / server info; then what's inside it (block
