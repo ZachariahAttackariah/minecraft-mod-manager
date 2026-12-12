@@ -756,6 +756,8 @@ kbd { padding: 1px 5px; font: 500 11.5px/1.4 var(--font-mono); color: var(--ink)
 .menu-actions button.danger, .menu-actions button.danger svg { color: var(--danger-fg); }
 .menu hr { margin: 4px 2px; border: 0; border-top: 1px solid var(--line); }
 .tag-options { display: grid; gap: 1px; max-height: 300px; overflow: auto; }
+.tag-pinned { display: grid; margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.tag-pinned[hidden] { display: none; }
 .tag-opt { --c: var(--c-x3); display: flex; align-items: center; gap: 9px; width: 100%; padding: 6px 8px; font: 600 13px/1.2 var(--font-body); text-align: left; color: var(--ink); background: none; border: 0; border-radius: 4px; cursor: pointer; }
 .tag-opt:hover, .tag-opt:focus-visible { background: var(--sunken); outline: none; }
 .tag-opt .box { flex: none; display: grid; place-items: center; width: 15px; height: 15px; border: 1.5px solid color-mix(in srgb, var(--c) 70%, var(--muted)); border-radius: 3px; }
@@ -5193,6 +5195,8 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     var single = rows.length === 1;
     var panel = h("div", { class: "menu-col menu-tags" }, h("div", { class: "menu-head" }, single ? "Tags" : "Tags · " + rows.length + " mods"));
     var list = h("div", { class: "tag-options", role: "group", "aria-label": "Tags" });
+    // checked-out has its own little section above the list, so it never scrolls away or moves around.
+    var pinned = h("div", { class: "tag-pinned", role: "group", "aria-label": "Checked out" });
     var hasTag = function (t) { return rows.some(function (r) { return r.tags.indexOf(t) >= 0; }); };
     if (tagsOnTop.at !== menuOpenedAt) tagsOnTop = { at: menuOpenedAt, on: {}, seen: {} };
     model.order.forEach(function (t) {
@@ -5201,10 +5205,10 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       if (hasTag(t)) tagsOnTop.on[t] = true;
     });
     if (menuTagFilter.at !== menuOpenedAt) menuTagFilter = { at: menuOpenedAt, q: "", raw: "" };
-    var addOption = function (t) {
+    var addOption = function (t, into) {
       var n = rows.filter(function (r) { return r.tags.indexOf(t) >= 0; }).length;
       var checked = n === 0 ? "false" : n === rows.length ? "true" : "mixed";
-      list.append(h("button", { type: "button", class: "tag-opt", role: "checkbox", "aria-checked": checked, "data-tag": t, style: "--c:" + colorOf(t),
+      (into || list).append(h("button", { type: "button", class: "tag-opt", role: "checkbox", "aria-checked": checked, "data-tag": t, style: "--c:" + colorOf(t),
           "aria-label": t + (checked === "mixed" ? ", on " + n + " of " + rows.length + " mods" : ""),
           disabled: !connected, title: model.defs[t] || null,
           onclick: function () { if (checked === "true") applyTags(rows, [], [t], t); else applyTags(rows, [t], [], t); } },
@@ -5214,8 +5218,13 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     // The search narrows the list in place (by name or description), so the box keeps focus as you type.
     var fill = function () {
       list.replaceChildren();
+      pinned.replaceChildren();
       var f = menuTagFilter.q;
       var shown = model.order.filter(function (t) { return !f || tagMatches(t, f); });
+      var pin = shown.indexOf(CHECKED_OUT) >= 0;
+      shown = shown.filter(function (t) { return t !== CHECKED_OUT; });
+      if (pin) addOption(CHECKED_OUT, pinned);
+      pinned.hidden = !pin;
       var onTop = shown.filter(function (t) { return tagsOnTop.on[t]; });
       var rest = shown.filter(function (t) { return !tagsOnTop.on[t]; });
       var side = rest.filter(function (t) { return SIDE_TAGS.indexOf(t) >= 0; });
@@ -5226,7 +5235,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       if (side.length && topics.length) list.append(h("hr"));
       topics.forEach(addOption);
       if (!model.order.length) list.append(h("p", { class: "tag-note" }, "No tags yet. Add the first one below."));
-      else if (!shown.length) list.append(h("p", { class: "tag-note" }, "No tag matches “" + f + "”."));
+      else if (!shown.length && !pin) list.append(h("p", { class: "tag-note" }, "No tag matches “" + f + "”."));
     };
     if (model.order.length) {
       var search = h("input", { type: "search", class: "menu-tag-filter", placeholder: "Search tags", autocomplete: "off", spellcheck: "false",
@@ -5234,13 +5243,13 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
         oninput: function (e) { menuTagFilter.raw = e.target.value; menuTagFilter.q = e.target.value.trim().toLowerCase(); fill(); if (!menuEl.hidden) placeMenu(); },
         onkeydown: function (e) {
           if (e.key === "Escape" && e.target.value) { e.preventDefault(); e.stopPropagation(); e.target.value = ""; menuTagFilter.q = menuTagFilter.raw = ""; fill(); }
-          else if (e.key === "ArrowDown") { var b = list.querySelector(".tag-opt:not([disabled])"); if (b) { e.preventDefault(); b.focus(); } }
-          else if (e.key === "Enter") { var first = list.querySelector(".tag-opt:not([disabled])"); if (first) { e.preventDefault(); first.click(); } }
+          else if (e.key === "ArrowDown") { var b = panel.querySelector(".tag-opt:not([disabled])"); if (b) { e.preventDefault(); b.focus(); } }
+          else if (e.key === "Enter") { var first = list.querySelector(".tag-opt:not([disabled])") || (menuTagFilter.q && pinned.querySelector(".tag-opt:not([disabled])")); if (first) { e.preventDefault(); first.click(); } }
         } });
       panel.append(search);
     }
     fill();
-    panel.append(list);
+    panel.append(pinned, list);
 
     var input = h("input", { type: "text", id: "new-tag", placeholder: "New tag", maxlength: "32", autocomplete: "off", spellcheck: "false",
       "aria-label": "New tag name", disabled: tagBusy || !connected });
