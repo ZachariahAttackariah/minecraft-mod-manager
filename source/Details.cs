@@ -326,6 +326,7 @@ namespace MinecraftModManager
             {
                 string dir = modsDir;
                 ResolveModFile(dir, name);
+                RefuseCheckedOut(dir, name, "switch it to another version"); // (CheckedOut.cs)
                 Dictionary<string, string> hashes = IdentifyFolder(dir);
                 string hash;
                 if (!hashes.TryGetValue(name, out hash) || VersionByHash[hash] == null) throw new UserError(name + " isn't on Modrinth.");

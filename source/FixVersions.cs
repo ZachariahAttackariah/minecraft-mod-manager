@@ -189,6 +189,7 @@ namespace MinecraftModManager
             var plan = new List<object>();
             var picks = new List<VersionPick>();
             var handled = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            HashSet<string> held = CheckedOutIn(s.Dir); // checked-out mods stay on their version (CheckedOut.cs)
             foreach (Dictionary<string, object> item in items)
             {
                 string file = Str(item, "file"), depId = Str(item, "dep"), provider = Str(item, "provider"), nestedIn = Str(item, "nestedIn");
@@ -197,6 +198,7 @@ namespace MinecraftModManager
                 if (JobStopped()) { plan.Add(Obj("file", file, "error", "Stopped before this one.")); continue; }
                 JarMeta current;
                 if (!s.Metas.TryGetValue(file, out current)) { plan.Add(Obj("file", file, "error", file + " isn't in the folder any more.")); continue; }
+                if (held.Contains(BaseJarName(file))) { plan.Add(Obj("file", file, "error", BaseJarName(file) + " is checked out, so it stays on this version.")); continue; }
                 string name = MainMod(current) != null ? MainMod(current).Name ?? MainMod(current).Id : file;
                 // Already sorted out by a switch planned above (the same library for several mods, say)?
                 if (picks.Count > 0 && Acceptable(s, current, file)) { plan.Add(Obj("file", file, "title", name, "covered", true)); continue; }

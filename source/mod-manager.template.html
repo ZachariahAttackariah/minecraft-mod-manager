@@ -477,6 +477,8 @@ html[data-desc="off"] .row .desc-line { display: none; }
 .mark.pin { color: var(--warn); }
 .mark.note { color: var(--c-client); }
 .mark.always { color: var(--accent); }
+.mark.checked-out { color: var(--warn); }
+.menu-held { font-weight: 500; color: var(--warn); }
 .always-list { display: grid; gap: 6px; }
 .always-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
 .always-cards .row-actions { margin-bottom: 12px; }
@@ -936,6 +938,16 @@ html[data-remote="on"] #open-folder { pointer-events: none; }
 .badge.new { --c: var(--accent-fg); border-style: solid; }
 .badge.unneeded { --c: var(--warn); }
 .sort-pick { padding: 5px 7px; font: 500 12.5px/1.2 var(--font-body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+/* "Show shared" sits in the list heading, beside Mod, in the heading's own lettering */
+.show-shared { display: inline-flex; align-items: center; gap: 6px; margin-left: 16px; vertical-align: middle; white-space: nowrap; cursor: pointer; user-select: none; }
+.show-shared[hidden] { display: none; }
+.show-shared:hover { color: var(--ink); }
+.show-shared input { width: 13px; height: 13px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.show-shared .k { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.show-shared.in-toolbar { margin-left: 0; font: 500 12.5px/1.2 var(--font-body); color: var(--ink); }
+.show-shared.in-toolbar .k { color: var(--muted); }
+.show-shared.in-toolbar input { width: 15px; height: 15px; }
+@media (hover: none) { .show-shared { margin-block: -10px; padding-block: 10px; } .show-shared input, .show-shared.in-toolbar input { width: 20px; height: 20px; } }
 /* World backups */
 .world { padding: 10px 0; border-top: 1px solid var(--line); }
 .w-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
@@ -1861,7 +1873,9 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
   <div class="list" role="table" aria-label="Mods" aria-multiselectable="true">
     <div class="list-head" role="row">
       <span role="columnheader"><button class="check" type="button" id="select-all" role="checkbox" aria-checked="false" aria-label="Select all shown mods"></button></span>
-      <span role="columnheader" id="sort-name-col"><button class="sort-head" type="button" id="sort-name" title="Sort by name">Mod <span class="arrow" aria-hidden="true"></span></button></span>
+      <span role="columnheader" id="sort-name-col"><button class="sort-head" type="button" id="sort-name" title="Sort by name">Mod <span class="arrow" aria-hidden="true"></span></button>
+        <!-- Mods that are also in the Shared tab's folder are listed there, so this list leaves them out until this is ticked. -->
+        <label class="show-shared" id="show-shared-wrap" hidden title="Mods in the Shared tab are listed there. Tick to show them in this list too."><input type="checkbox" id="show-shared">Show shared<span class="k" id="show-shared-k"></span></label></span>
       <span role="columnheader" class="h-hide col-version">Version</span>
       <span role="columnheader" class="h-hide" id="sort-side-col"><button class="sort-head" type="button" id="sort-side" title="Sort by side: client only, both, server only, then no side tag">Side <span class="arrow" aria-hidden="true"></span></button></span>
       <span role="columnheader" class="h-hide col-tags">Tags</span>
@@ -1953,11 +1967,13 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
         </label>
         <div class="seg-control" id="packs-show" role="group" aria-label="Filter by on or off"></div>
         <select id="packs-sort" class="sort-pick" aria-label="Sort by" title="Sort the list"></select>
+        <!-- Packs that are also in the Shared tab's folders are listed there, so this list leaves them out until this is ticked. -->
+        <label class="show-shared in-toolbar" id="packs-show-shared-wrap" hidden title="Packs in the Shared tab are listed there. Tick to show them in this list too."><input type="checkbox" id="packs-show-shared">Show shared<span class="k" id="packs-show-shared-k"></span></label>
         <div class="pack-selslot" id="packs-selbar"></div>
       </div>
       <div id="packs-list"></div>
       <div class="empty" id="packs-nomatch" hidden>
-        <p>No packs match these filters.</p>
+        <p id="packs-nomatch-text">No packs match these filters.</p>
         <button class="btn" type="button" id="packs-clear">Clear filters</button>
       </div>
     </div>
@@ -2304,6 +2320,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     pin: [["path", { d: "M5.5 2.5h5" }], ["path", { d: "M6.6 2.5l-.5 4.3L3.8 9.2h8.4L9.9 6.8l-.5-4.3" }], ["path", { d: "M8 9.2v4.6" }]],
     note: [["path", { d: "M3.5 2.5h6l3 3v8h-9z" }], ["path", { d: "M9.5 2.5v3h3" }], ["path", { d: "M5.5 8.5h5M5.5 11h3.5" }]],
     skip: [["path", { d: "M3 4l5 4-5 4z" }], ["path", { d: "M8 4l5 4-5 4z" }]],
+    lock: [["rect", { x: "3.5", y: "7", width: "9", height: "6.5", rx: "1.2" }], ["path", { d: "M5.5 7V5a2.5 2.5 0 0 1 5 0v2" }]],
     chev: [["path", { d: "M4 6l4 4 4-4" }]],
     gear: [["path", { d: "M6.6 1.5h2.8l.4 1.9 1.3.7 1.8-.7 1.4 2.4-1.4 1.3v1.6l1.4 1.3-1.4 2.4-1.8-.7-1.3.7-.4 1.9H6.6l-.4-1.9-1.3-.7-1.8.7-1.4-2.4 1.4-1.3V7.1L1.7 5.8l1.4-2.4 1.8.7 1.3-.7z" }], ["circle", { cx: "8", cy: "8", r: "2.2" }]],
     folder: [["path", { d: "M1.75 4.25v8a1 1 0 0 0 1 1h10.5a1 1 0 0 0 1-1v-6.5a1 1 0 0 0-1-1H8L6.5 3.25H2.75a1 1 0 0 0-1 1z" }]],
@@ -2566,6 +2583,8 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     });
 
     rows.forEach(function (r) { r.tags.forEach(function (t) { if (order.indexOf(t) < 0) order.push(t); }); });
+    if (order.indexOf(CHECKED_OUT) < 0) order.push(CHECKED_OUT); // always offered (see isCheckedOut)
+    if (!defs[CHECKED_OUT]) { defs = Object.assign({}, defs); defs[CHECKED_OUT] = CHECKED_OUT_DESC; }
     // Colours follow the order in the file, so sorting never changes a tag's colour.
     var colorTopics = order.filter(function (t) { return SIDE_TAGS.indexOf(t) < 0; });
     // Tags show A to Z everywhere (Settings > Mod list can keep the file's order); client and server stay first.
@@ -2686,7 +2705,22 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
   // them. Everything on the page (list, counts, side chart, tag counts) works on the current tab's mods.
   var LIBRARY_TAGS = ["library", "libraries"];
   function isLibrary(r) { return r.tags.some(function (t) { return LIBRARY_TAGS.indexOf(t) >= 0; }); }
-  function inArea(r) { return (currentView === "libraries") === isLibrary(r); }
+  function inArea(r) { return (currentView === "libraries") === isLibrary(r) && !sharedHidden(r); }
+  // Shared mods (the Shared tab) are listed in the Shared tab; this list leaves them out unless "Show shared" is
+  // ticked, the search asks for them (is:shared), or the folder open here is the shared folder itself.
+  function showingShared() {
+    var a = server && server.always;
+    return !!pref("showShared") || /(^|\s)is:(shared|always)(\s|$)/.test(state.q) || !!(a && a.dir && server.modsDir && sameFolder(a.dir, server.modsDir));
+  }
+  function sharedHidden(r) { return !showingShared() && isAlways(r); }
+  function sameFolder(a, b) {
+    var n = function (p) { return String(p).replace(/\//g, "\\").replace(/\\+$/, "").toLowerCase(); };
+    return n(a) === n(b);
+  }
+  // How many of this tab's jars are shared mods (shown beside "Show shared").
+  function sharedModsHere() {
+    return model ? model.rows.filter(function (r) { return r.status !== "missing" && (currentView === "libraries") === isLibrary(r) && isAlways(r); }).length : 0;
+  }
   function areaStats() {
     var rows = model.rows.filter(inArea);
     var present = rows.filter(function (r) { return r.status !== "missing"; });
@@ -2803,13 +2837,29 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     cursorKey = r.key;
     updateSelectionUI();
   }
+  // Checked-out mods aren't offered for turning on or off, updating, deleting or moving (CheckedOut.cs).
   function groupTargets(rows) {
+    var free = rows.filter(function (r) { return !isCheckedOut(r); });
     return {
-      enabled: rows.filter(function (r) { return r.status === "enabled"; }),
-      disabled: rows.filter(function (r) { return r.status === "disabled"; }),
-      present: rows.filter(function (r) { return r.status !== "missing"; }),
-      updatable: rows.filter(function (r) { return r.update && r.status !== "missing"; })
+      enabled: free.filter(function (r) { return r.status === "enabled"; }),
+      disabled: free.filter(function (r) { return r.status === "disabled"; }),
+      present: free.filter(function (r) { return r.status !== "missing"; }),
+      updatable: free.filter(function (r) { return r.update && r.status !== "missing"; }),
+      held: rows.filter(function (r) { return isCheckedOut(r) && r.status !== "missing"; })
     };
+  }
+
+  // The checked-out tag: offered in every folder, and the app changes nothing about a mod that has it (no
+  // turning on or off, deleting, updating, switching versions or moving it out). Its tags still change, so the
+  // tag can come off again. The app refuses the same things itself (CheckedOut.cs).
+  var CHECKED_OUT = "checked-out";
+  var CHECKED_OUT_DESC = "Checked out: the app leaves these mods as they are (no turning on or off, deleting, updating, switching versions or moving them). Take the tag off to change them again.";
+  function isCheckedOut(r) { return !!r && !!r.tags && r.tags.indexOf(CHECKED_OUT) >= 0; }
+  // Drops checked-out mods from an action, saying so.
+  function leaveCheckedOut(rows, what) {
+    var held = rows.filter(isCheckedOut);
+    if (held.length) toast((held.length === 1 ? held[0].name + " is checked out, so it isn't " : count(held.length, "mod is", "mods are") + " checked out, so they aren't ") + what + ". Take the checked-out tag off first.");
+    return rows.filter(function (r) { return !isCheckedOut(r); });
   }
 
   // ---------- Rendering ----------
@@ -3031,6 +3081,12 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
 
     var total = state.status === "all" ? b.all : b[state.status];
     $("count").textContent = n + " of " + total;
+    // Only where this folder has shared mods (or the box is ticked, so it can be unticked again).
+    var nShared = sharedModsHere(), a = server && server.always, sharedFolder = !!(a && a.dir && server.modsDir && sameFolder(a.dir, server.modsDir));
+    $("show-shared-wrap").hidden = sharedFolder || (!nShared && !pref("showShared"));
+    $("show-shared").checked = !!pref("showShared");
+    $("show-shared").disabled = !connected;
+    $("show-shared-k").textContent = nShared ? "(" + nShared + ")" : "";
     var copy = $("copy");
     copy.textContent = "Copy " + count(n, "filename", "filenames");
     copy.disabled = n === 0;
@@ -3108,6 +3164,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       if (r.held && r.held.why === "skipped") badges.push(h("span", { class: "mark", title: "Skipping the " + r.held.versionNumber + " update" }, icon("skip")));
       if (r.held && r.held.why === "needed") badges.push(h("span", { class: "mark pin", title: "Kept on this version: " + r.held.by + ", and " + r.held.versionNumber + " (the newest) doesn't fit that" }, icon("pin")));
       if (ex.note) badges.push(h("span", { class: "mark note", title: ex.note }, icon("note")));
+      if (isCheckedOut(r)) badges.push(h("span", { class: "mark checked-out", title: CHECKED_OUT_DESC }, icon("lock")));
       if (isAlways(r)) badges.push(h("span", { class: "mark always", title: "Shared: the app adds this mod to every instance it manages (see the Shared tab)" }, icon("layers")));
       if (r.status !== "missing" && isNewRow(r)) badges.push(h("span", { class: "badge new", title: "Added or changed in the last " + NEW_DAYS + " days" }, "new"));
       if (r.status !== "missing" && currentView === "libraries" && !r.requiredBy)
@@ -3128,19 +3185,20 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       if (r.status !== "missing") {
         var isBusy = !!busy[r.key];
         var enable = r.status === "disabled";
+        var held = isCheckedOut(r); // checked out: shown, but locked
         // An available update is a button beside the others, so it never adds a line to the row.
-        if (r.update) actions.append(h("button", { type: "button", class: "act upd", "data-action": "update", disabled: isBusy || !connected,
-          title: "Update from " + (r.mr ? r.mr.versionNumber : "this version") + " to " + r.update.versionNumber + " (" + (r.mr && r.mr.source === "curseforge" ? "CurseForge" : "Modrinth") + (r.update.type && r.update.type !== "release" ? ", " + r.update.type : "") + ")" +
+        if (r.update) actions.append(h("button", { type: "button", class: "act upd", "data-action": "update", disabled: isBusy || !connected || held,
+          title: held ? "Checked out, so it stays on this version (" + r.update.versionNumber + " is out)" : "Update from " + (r.mr ? r.mr.versionNumber : "this version") + " to " + r.update.versionNumber + " (" + (r.mr && r.mr.source === "curseforge" ? "CurseForge" : "Modrinth") + (r.update.type && r.update.type !== "release" ? ", " + r.update.type : "") + ")" +
             (r.update.within ? ". Not the newest (" + r.update.newest + "): " + r.update.within : "") +
             (r.mr && r.mr.downloadsAllowed === false ? ". The author only allows downloads from CurseForge's website, so this opens its page." : ""),
           "aria-label": "Update " + r.name + " to " + r.update.versionNumber }, icon("up")));
         actions.append(
           // A switch: green with the knob right while the mod is on, grey with it left while it's off.
-          h("button", { type: "button", class: "act sw-btn" + (enable ? "" : " on"), "data-action": "toggle", disabled: isBusy || !connected,
-            role: "switch", "aria-checked": enable ? "false" : "true", title: enable ? "Off. Click to turn it on" : "On. Click to turn it off",
+          h("button", { type: "button", class: "act sw-btn" + (enable ? "" : " on"), "data-action": "toggle", disabled: isBusy || !connected || held,
+            role: "switch", "aria-checked": enable ? "false" : "true", title: held ? (enable ? "Off" : "On") + ". Checked out, so it stays that way" : enable ? "Off. Click to turn it on" : "On. Click to turn it off",
             "aria-label": r.name + " on" }, h("span", { class: "sw", "aria-hidden": "true" })),
-          h("button", { type: "button", class: "act delete", "data-action": "delete", disabled: isBusy || !connected,
-            title: "Delete…", "aria-label": "Delete " + r.name }, icon("trash")));
+          h("button", { type: "button", class: "act delete", "data-action": "delete", disabled: isBusy || !connected || held,
+            title: held ? "Checked out, so it can't be deleted here" : "Delete…", "aria-label": "Delete " + r.name }, icon("trash")));
       }
       return h("div", { class: "row" + (sel ? " is-selected" : "") + (r.status === "disabled" ? " is-disabled" : "") + (r.status === "missing" ? " is-missing" : ""),
           role: "row", "aria-selected": sel ? "true" : "false", "data-key": r.key, "aria-busy": busy[r.key] ? "true" : null, "data-note": ex.note || null },
@@ -3238,7 +3296,9 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     var noLibs = currentView === "libraries" && model && !model.rows.some(isLibrary);
     $("empty-text").textContent = noLibs ? "No mods are tagged library yet. Right-click a mod in the Mods list and give it the library tag to move it here."
       : onlyStatus && state.status === "disabled" ? "No mods are turned off."
-      : onlyStatus && state.status === "updates" ? "Everything is up to date." : "No mods match these filters.";
+      : onlyStatus && state.status === "updates" ? "Everything is up to date."
+      : onlyStatus && state.status === "all" && !showingShared() && sharedModsHere() ? "Every mod here is a shared mod, listed in the Shared tab. Tick Show shared to list them here too."
+      : "No mods match these filters.";
   }
 
   function markSelected(el, on) {
@@ -3461,7 +3521,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
 
   // Every update shows what changed first (Modrinth changelogs), then updates the ticked mods.
   function updateMods(rows) {
-    rows = rows.filter(function (r) { return r.update && r.status !== "missing"; });
+    rows = leaveCheckedOut(rows.filter(function (r) { return r.update && r.status !== "missing"; }), "updated");
     if (!rows.length || !connected) return;
     // CurseForge mods whose author allows downloads only from the website can't be updated from here.
     var pageOnly = rows.filter(function (r) { return r.mr && r.mr.source === "curseforge" && r.mr.downloadsAllowed === false; });
@@ -4162,7 +4222,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     // Packs shared across instances are marked on their rows; this says how many and leads to the Shared tab.
     var sharedHere = d.packs.filter(function (p) { return p.shared; }).length;
     if (sharedHere) where.append(h("button", { type: "button", class: "linkish", onclick: function () { showShared(d.kind); } },
-      sharedHere + (sharedHere === 1 ? " is" : " are") + " shared across instances"));
+      sharedHere + (sharedHere === 1 ? " is" : " are") + " shared across instances" + (pref("showShared") || d.place === "shared" ? "" : " (listed in the Shared tab)")));
 
     // Anything worth knowing first.
     var place = d.places.filter(function (x) { return x.id === d.place; })[0] || {};
@@ -4213,6 +4273,11 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     if (!sorts.some(function (s) { return s[0] === f.sort; })) f.sort = sorts[0][0];
     sortPick.replaceChildren.apply(sortPick, sorts.map(function (s) { return h("option", { value: s[0] }, s[1]); }));
     sortPick.value = f.sort;
+    var nShared = d.place === "shared" ? 0 : all.filter(function (p) { return p.shared; }).length;
+    $("packs-show-shared-wrap").hidden = !nShared && !pref("showShared");
+    $("packs-show-shared").checked = !!pref("showShared");
+    $("packs-show-shared").disabled = !connected;
+    $("packs-show-shared-k").textContent = nShared ? "(" + nShared + ")" : "";
 
     var rows = packSorted(all.filter(function (p) { return packMatches(p, d); }), d.kind, f.sort);
     packs.rows = rows;
@@ -4224,6 +4289,8 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       if (emptyPaste) list.append(emptyPaste);
     } else slot.append(packSelectionBar(d, rows));
     $("packs-nomatch").hidden = !all.length || rows.length > 0;
+    $("packs-nomatch-text").textContent = !packs.q && f.show === "all" && all.some(function (p) { return packHidden(p, d); })
+      ? "Every pack here is shared, listed in the Shared tab. Tick Show shared to list them here too." : "No packs match these filters.";
     rows.forEach(function (p) { list.append(packRow(d, p)); });
   }
 
@@ -4261,6 +4328,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
   // (turning it off doesn't make it vanish while "On" is picked), as in Features.
   function packMatches(p, d, skip) {
     var f = packFilter(d.kind);
+    if (packHidden(p, d)) return false;
     if (!skip && packSel(d)[p.name]) return true;
     if (skip !== "show" && !packShowTest(p, d, f.show)) return false;
     if (packs.q) {
@@ -4269,6 +4337,9 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     }
     return true;
   }
+  // Shared packs (the Shared tab) are listed there; this list leaves them out unless "Show shared" is ticked (the same
+  // setting as the Mods list's), or the folder shown is the Shared tab's own.
+  function packHidden(p, d) { return !!p.shared && d.place !== "shared" && !pref("showShared"); }
   function packSorted(rows, kind, sort) {
     var byName = function (a, b) { return packTitle(a).localeCompare(packTitle(b)); };
     var cmp = byName;
@@ -4320,7 +4391,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       } });
     var bar = h("div", { class: "selection-bar pack-selbar" + (picked.length ? "" : " is-empty"), role: "region", "aria-label": "Selected " + PACK_NOUNS[d.kind] }, all);
     var noun = function (n) { return count(n, PACK_NOUNS[d.kind].replace(/s$/, ""), PACK_NOUNS[d.kind]); };
-    var tail = h("span", { class: "count-label", style: "margin-left:auto" }, rows.length + " of " + d.packs.length + " shown");
+    var tail = h("span", { class: "count-label", style: "margin-left:auto" }, rows.length + " of " + d.packs.filter(function (p) { return !packHidden(p, d); }).length + " shown");
     if (!picked.length) {
       bar.append(h("span", { class: "sel-count" }, "None selected", h("span", { class: "note" }, SEL_HINT)),
         h("span", { class: "sel-actions" }, pasteControls(d.kind, d.place, packClipHere(d)),
@@ -4538,6 +4609,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
   $("packs-q").addEventListener("keydown", function (e) { if (e.key === "Escape" && this.value) { e.stopPropagation(); this.value = ""; packs.q = ""; renderPacks(); } });
   $("packs-sort").addEventListener("change", function () { packFilter(packs.kind).sort = this.value; savePackPrefs(); renderPacks(); });
   $("packs-clear").addEventListener("click", function () { packs.q = ""; packFilter(packs.kind).show = "all"; savePackPrefs(); renderPacks(); });
+  $("packs-show-shared").addEventListener("change", function () { savePref("showShared", $("packs-show-shared").checked); renderPacks(); });
 
   // Right-click a pack for what can be done with it (or with all the selected ones, when it's one of them).
   function packMenu(p, x, y, focusEl) {
@@ -4688,7 +4760,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
   }
   function tagItem(t) {
     var used = tagUsers(t).length;
-    var isSide = SIDE_TAGS.indexOf(t) >= 0;
+    var isSide = SIDE_TAGS.indexOf(t) >= 0 || t === CHECKED_OUT; // can't be renamed or deleted
     var desc = model.defs[t] || "";
     var editing = editingTag === t;
     var hues = pref("tagHues") || {};
@@ -4698,7 +4770,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       h("label", { class: "dot pickable", title: "Pick a colour for " + t }, pick),
       h("div", null,
         h("div", null, h("span", { class: "tname" }, t), " ",
-          h("span", { class: "tmeta" }, "· " + count(used, "mod", "mods") + (isSide ? " · side tag" : "")),
+          h("span", { class: "tmeta" }, "· " + count(used, "mod", "mods") + (t === CHECKED_OUT ? " · always offered" : isSide ? " · side tag" : "")),
           hues[t] ? h("button", { type: "button", class: "linkish tcolor-reset", onclick: function () { setTagHue(t, null); } }, "automatic colour") : null),
         editing ? null : h("p", { class: "tdesc" + (desc ? "" : " empty") }, desc || "No description")),
       h("div", { class: "tactions" },
@@ -4811,7 +4883,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
   }
 
   function setEnabled(rows, enable, checked, backedUp) {
-    rows = rows.filter(function (r) { return r.status === (enable ? "disabled" : "enabled"); });
+    rows = leaveCheckedOut(rows.filter(function (r) { return r.status === (enable ? "disabled" : "enabled"); }), enable ? "turned on" : "turned off");
     if (!rows.length || !connected) return;
     if (!enable && checked && !backedUp && pref("worldBackups") && rows.some(function (r) { return r.tags.indexOf("worldgen") >= 0; })) {
       worldBackupFirst("before turning off worldgen mods", rows).then(function () { setEnabled(rows, false, true, true); }, function () {});
@@ -4899,7 +4971,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     $("dlg-cancel").focus();
   }
   function askDelete(rows) {
-    rows = rows.filter(function (r) { return r.status !== "missing"; });
+    rows = leaveCheckedOut(rows.filter(function (r) { return r.status !== "missing"; }), "deleted");
     if (!rows.length || !connected) return;
     dependentsThen(rows, function (deps) { askDeleteWith(rows, deps); });
   }
@@ -5048,7 +5120,8 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     if (!rows.length) { closeMenu(); return; }
     var single = rows.length === 1;
     var g = groupTargets(rows);
-    var actions = h("div", { class: "menu-col menu-actions" }, h("div", { class: "menu-head" }, single ? rows[0].name : count(rows.length, "mod", "mods") + " selected"));
+    var actions = h("div", { class: "menu-col menu-actions" }, h("div", { class: "menu-head" }, single ? rows[0].name : count(rows.length, "mod", "mods") + " selected",
+      g.held.length ? h("span", { class: "menu-held", title: CHECKED_OUT_DESC }, single ? " · checked out" : " · " + g.held.length + " checked out") : null));
     if (single && rows[0].status !== "missing") actions.append(menuItem("Details…", "info", function () { openDetails(rows[0]); }));
     // What it adds to the world, on the Features page (offered until the mods' data says it adds nothing).
     if (single && rows[0].status !== "missing" && (!feat.data || ["structures", "mobs", "ores", "biomes"].some(function (k) {
@@ -5092,8 +5165,11 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       if (forAll.length) {
         var clipNames = forAll.map(function (r) { return r.file; });
         actions.append(menuItem(single ? "Copy (Ctrl+C)" : "Copy " + forAll.length + " (Ctrl+C)", "copy", function () { clipCopy("mods", null, clipNames, false); }));
-        actions.append(menuItem(single ? "Cut (Ctrl+X)" : "Cut " + forAll.length + " (Ctrl+X)", "cut", function () { clipCopy("mods", null, clipNames, true); }));
-        actions.append(menuItem(single ? "Move to another instance…" : "Move " + forAll.length + " to another instance…", "move", function () { sendDialog(forAll); }));
+        var movable = forAll.filter(function (r) { return !isCheckedOut(r); }); // checked-out mods only copy
+        if (movable.length) {
+          actions.append(menuItem(movable.length === 1 ? "Cut (Ctrl+X)" : "Cut " + movable.length + " (Ctrl+X)", "cut", function () { clipCopy("mods", null, movable.map(function (r) { return r.file; }), true); }));
+          actions.append(menuItem(movable.length === 1 ? "Move to another instance…" : "Move " + movable.length + " to another instance…", "move", function () { sendDialog(movable); }));
+        }
       }
       var clipHere = clipNow();
       if (clipHere && clipHere.kind === "mods" && !clipHere.fromHere)
@@ -5787,7 +5863,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
 
   var SHARED_KINDS = {
     mods: { noun: "mod", nouns: "mods", title: "Mods shared across instances", add: "Add .jar files…",
-      lead: "The app copies these into every instance it manages, and into any other mods folder you tick. A place that already has the mod (any version, on or off) keeps its own copy. To add mods from your list, right-click them there and choose Share across instances.",
+      lead: "The app copies these into every instance it manages, and into any other mods folder you tick. A place that already has the mod (any version, on or off) keeps its own copy. To add mods from your list, right-click them there and choose Share across instances. They're listed here, not in each mod list: tick Show shared there to see them in it too.",
       where: "Instances are ticked from the start; other mods folders only once you tick them (the ticks count for mods and packs alike). Each mod only goes where its loader and Minecraft version fit. A copy turned off stays off, and a deleted one comes back. Copies get the mod's tags from here, and a newer jar here replaces the copies the app added (ones you changed yourself are left alone). This runs when the app starts, before Play, and when you open or create an instance.",
       empty: "No mods yet. Add .jar files here, or right-click mods in your list and choose Share across instances." },
     resourcepacks: { noun: "resource pack", nouns: "resource packs", title: "Resource packs shared across instances", add: "Add .zip files…",
@@ -5975,6 +6051,10 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
           t.misfits.length ? h("span", { class: "desc" }, "Can't load here: " + t.misfits.map(function (x) { return x.name + " (" + x.why + ")"; }).join(", ")) : null),
         h("div", { class: "gopt-ctl" }, sw)));
     });
+    // Each computer has its own shared files, so copies of them never sync (SyncIgnore.cs).
+    if (d.syncIgnored && d.syncIgnored.length) targetsEl.append(h("p", { class: "hint", style: "margin:10px 0 0" },
+      "Kept out of Syncthing by name, wherever they are, in " + d.syncIgnored.map(function (p) { return p.split(/[\\/]+/).filter(Boolean).slice(-2).join("\\"); }).join(", ") +
+      ". Each computer has its own shared files and copies them in itself."));
   }
 
   // An on/off switch for the Shared tab's lists: it locks while the change is made.
@@ -6525,6 +6605,11 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
 
   function clipCopy(kind, place, names, cut) {
     if (!names.length || !connected) return;
+    if (cut && kind === "mods" && model) {
+      var keep = leaveCheckedOut(model.rows.filter(function (r) { return names.indexOf(r.file) >= 0; }), "cut (Copy still works)");
+      names = names.filter(function (n) { return keep.some(function (r) { return r.file === n; }); });
+      if (!names.length) return;
+    }
     api("POST", "/api/clip/copy", { kind: kind, place: place || "", files: names, cut: cut }).then(function (res) {
       setClip(res.clip);
       toast((cut ? "Cut " : "Copied ") + count(names.length, clipNoun(kind, 1), clipNoun(kind, 2)) + ". Open another instance" +
@@ -6591,6 +6676,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     // Shared mods go to every instance anyway, and one moved out would come straight back.
     var shared = rows.filter(isAlways);
     var send = rows.filter(function (r) { return !isAlways(r); });
+    var heldOut = send.filter(isCheckedOut); // checked out: they can be copied, not moved
     var seg = h("div", { class: "seg-control", role: "group", "aria-label": "Move or copy" });
     var list = h("div", { class: "send-list", role: "radiogroup", "aria-label": "Where they go" });
     var about = h("p", { class: "hint", style: "margin:0" });
@@ -6655,10 +6741,11 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       if (shared.length) lines.push(shared.length === 1 && single ? rows[0].name + " is shared across instances, so every instance gets it already." :
         count(shared.length, "of these is", "of these are") + " shared across instances, so they stay out of this (every instance gets them already).");
       if (move && deps && deps.length) lines.push("Careful: " + neededLines(deps).slice(0, 3).join("; ") + (deps.length > 3 ? "; and " + (deps.length - 3) + " more" : "") + ", which stay in " + here + ".");
+      if (move && heldOut.length) lines.push((heldOut.length === 1 && single ? rows[0].name + " is" : count(heldOut.length, "of these is", "of these are")) + " checked out, so " + (heldOut.length === 1 ? "it" : "they") + " can only be copied.");
       warn.textContent = lines.join(" ");
       warn.hidden = !lines.length;
       go.textContent = (move ? "Move " : "Copy ") + (single ? "" : send.length + " ") + (pick ? "to " + pick.name : "to…");
-      go.disabled = busy || !pick || !send.length || !connected;
+      go.disabled = busy || !pick || !send.length || !connected || (move && heldOut.length > 0);
     }
 
     function submit() {
@@ -8930,7 +9017,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
   var PREF_DEFAULTS = { theme: "dark", darkShade: "charcoal", lightShade: "snow", contrast: "normal", font: "noto", panels: "solid", accent: "emerald", density: "comfortable", tagColors: "vivid", rowActions: "hover", tagsPerRow: "3", tagOrder: "alpha", tagHide: "ctrl", accentColor: "#1ec85a", background: "glow", corners: "round", textSize: "100", tagStyle: "tint",
     motion: "system", rowStyle: "lines", showIcons: true, colSide: true, colTags: true, colVersion: false, startPage: "mods", bgDim: "75", tagHues: {},
     worldBackups: false, updateChannel: "auto", searchSources: "both", serverRestart: "off", fileNames: true, descriptions: true, blockyTitle: true, checkBeforePlay: false, hidePrism: true,
-    serverExtras: true, confirmDelete: true, whatChanged: true, serverBackups: false, autoLibraries: true, tagLibraries: true, tagSides: true, serverConfigsAuto: true };
+    serverExtras: true, confirmDelete: true, whatChanged: true, serverBackups: false, autoLibraries: true, tagLibraries: true, tagSides: true, serverConfigsAuto: true, showShared: false };
   var localPrefs = {};
   try { localPrefs = JSON.parse(localStorage.getItem("mmm.prefs") || "{}") || {}; } catch (e) {}
   function pref(k) {
@@ -10339,8 +10426,11 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       pk ? "Yours (" + (v.current && v.current.number || "its version") + ") isn't listed for " + target + ". Switching replaces it with the one you pick."
         : "Your jar (" + (v.current && v.current.number || "its version") + ") isn't one of these files, so none is marked as newer. Switching replaces it with the one you pick."));
     if (!v.versions.length) body.append(h("p", { class: "search-empty" }, site + " has no versions for " + target + "."));
+    // A checked-out mod stays on its version: its versions and changelogs show, without switch buttons.
+    var heldHere = !p && !pk && det.row && isCheckedOut(det.row);
+    if (heldHere && v.versions.length) body.append(h("p", { class: "hint", style: "margin:0 0 8px" }, "It's checked out, so it stays on this version. Take the checked-out tag off to switch."));
     v.versions.forEach(function (ver) {
-      var install = ver.installed || !connected || installedPreview ? null : btn(pageOnly ? "Open page" : p ? (busyPreview ? "Installing…" : "Install this") : ver.newer ? "Update to this" : "Switch to this", function (e) {
+      var install = ver.installed || !connected || installedPreview || heldHere ? null : btn(pageOnly ? "Open page" : p ? (busyPreview ? "Installing…" : "Install this") : ver.newer ? "Update to this" : "Switch to this", function (e) {
         e.preventDefault();
         e.stopPropagation();
         if (pageOnly) { if (safeUrl(v.url)) openTab(v.url); }
@@ -13014,13 +13104,13 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       onOk: function () { api("POST", "/api/snapshots/delete", { id: s.id }).then(function () { toast("Deleted \"" + s.name + "\"."); return loadSnapshots(); }, function (e) { toast(e.message); }); }
     });
   }
-  var STEP_TEXT = { enable: "Turn on", disable: "Turn off", restore: "Bring back from the snapshot", replace: "Swap back to the snapshot's copy", remove: "Move to the Recycle Bin (added since)", missing: "Can't restore (the stored copy is gone)" };
+  var STEP_TEXT = { enable: "Turn on", disable: "Turn off", restore: "Bring back from the snapshot", replace: "Swap back to the snapshot's copy", remove: "Move to the Recycle Bin (added since)", missing: "Can't restore (the stored copy is gone)", checkedOut: "Left as it is (checked out)" };
   function previewRestore(s) {
     api("POST", "/api/snapshots/preview", { id: s.id }).then(function (res) {
       var st = res.steps;
       var body = h("div");
-      ["enable", "disable", "restore", "replace", "remove", "missing"].forEach(function (k) {
-        if (!st[k].length) return;
+      ["enable", "disable", "restore", "replace", "remove", "missing", "checkedOut"].forEach(function (k) {
+        if (!st[k] || !st[k].length) return;
         var g = h("div", { class: "sync-group" }, h("h3", null, STEP_TEXT[k] + " (" + st[k].length + ")"));
         var ul = h("ul", { class: "dlg-files", style: "max-height:none" });
         st[k].forEach(function (f) { ul.append(h("li", null, nameOf(f) + "  ·  " + f)); });
@@ -13519,6 +13609,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     if (hit && hit.row && hit.row.status !== "missing") openDetails(hit.row);
   });
   $("sort-pick").addEventListener("change", function () { state.sort = $("sort-pick").value; state.sortDir = 1; render(); });
+  $("show-shared").addEventListener("change", function () { savePref("showShared", $("show-shared").checked); render(); });
 
   // Mods and Libraries each keep their own search and filters (the sort is shared). `state` holds the
   // filters of the page shown (listArea); the other page's wait in otherFilters.

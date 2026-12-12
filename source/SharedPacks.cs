@@ -191,6 +191,7 @@ namespace MinecraftModManager
             lock (AlwaysLock)
             {
                 var collections = PackKinds.ToDictionary(k => k, SharedPacks);
+                TryUpdateSharedSyncIgnore(); // Syncthing hears first, so it never picks a copy up (SyncIgnore.cs)
                 if (collections.Values.All(c => c.Count == 0)) return;
                 AlwaysState ticks = LoadAlwaysState();
                 SharedPackState state = LoadSharedPackState();
@@ -443,6 +444,7 @@ namespace MinecraftModManager
                     foreach (Dictionary<string, string> placed in byDir.Values)
                         foreach (FileInfo f in gone) placed.Remove(f.Name); // the copies stay, now as the instance's own
                 if (!RecyclePaths(gone.Select(f => f.FullName).Concat(gone.Select(f => f.FullName + ".txt").Where(File.Exists)).ToList())) throw new UserError("Windows couldn't move everything to the Recycle Bin (a file may be in use). Reopen the list to see what's left.");
+                TryUpdateSharedSyncIgnore(); // their names come off Syncthing's ignore lists
                 SaveSharedPackState(state);
                 Log("Shared    " + string.Join(", ", gone.Select(f => f.Name)) + " no longer shared" + (everywhere ? ", with the copies it added" : "; the copies stay where they are"));
             }
@@ -499,7 +501,7 @@ namespace MinecraftModManager
                     "guessed", t.Guessed, "current", SamePath(t.Dir, modsDir), "running", t.GameDir != null && GameRunning(t.GameDir),
                     "present", present, "missing", missing, "stale", stale, "misfits", misfits, "where", where, "waiting", dests.Count == 0 && why == null);
             }).ToList();
-            return Obj("ok", true, "kind", kind, "path", SharedPackDir(kind), "items", items, "targets", targets);
+            return Obj("ok", true, "kind", kind, "path", SharedPackDir(kind), "items", items, "targets", targets, "syncIgnored", SyncIgnoredFolders());
         }
 
         // ---------- Installing from the Shared tab's search ----------

@@ -43,6 +43,7 @@ namespace MinecraftModManager
             if (kind == "mods")
             {
                 foreach (string f in files) ResolveModFile(modsDir, f);
+                if (cut) foreach (string f in files) RefuseCheckedOut(modsDir, f, "move it (Copy still works)"); // (CheckedOut.cs)
                 c.Dir = modsDir;
                 c.From = FolderOwnerName(modsDir);
                 c.SourceGame = GameDir();
@@ -124,6 +125,14 @@ namespace MinecraftModManager
         static void RecycleMoved(ClipState c, List<string> moved, List<string> notes)
         {
             if (moved.Count == 0) return;
+            if (c.Kind == "mods")
+            {
+                // Checked out since it was cut (CheckedOut.cs): the copy is in, the original stays.
+                HashSet<string> held = CheckedOutIn(c.Dir);
+                List<string> kept = moved.Where(n => held.Contains(BaseJarName(n))).ToList();
+                if (kept.Count > 0) { notes.Add(string.Join(", ", kept) + (kept.Count == 1 ? " is" : " are") + " checked out, so " + (kept.Count == 1 ? "it was" : "they were") + " copied and left in " + c.From + "."); moved.RemoveAll(kept.Contains); }
+                if (moved.Count == 0) return;
+            }
             var paths = moved.Select(n => Path.Combine(c.Dir, n)).ToList();
             if (c.Kind == "shaderpacks") paths.AddRange(moved.Select(n => Path.Combine(c.Dir, n + ".txt")).Where(File.Exists));
             if (!RecyclePaths(paths)) notes.Add("The copies are in, but Windows couldn't move every original in " + c.From + " to the Recycle Bin (a file may be in use).");
@@ -145,6 +154,7 @@ namespace MinecraftModManager
             if (target != null && target.Loader == null) throw new UserError(target.Name + " has no mod loader, so it can't take mods.");
             if (target == null && !Directory.Exists(dest)) throw new UserError(dest + " isn't there any more.");
             foreach (string f in files) ResolveModFile(modsDir, f);
+            if (move) foreach (string f in files) RefuseCheckedOut(modsDir, f, "move it (Copy to still works)");
             var c = new ClipState { Kind = "mods", Cut = move, Dir = modsDir, From = FolderOwnerName(modsDir), SourceGame = GameDir(), SourceSide = "game",
                 Names = files.Distinct(StringComparer.OrdinalIgnoreCase).ToList() };
             if (move && GameRunning(c.SourceGame)) throw new UserError(c.From + " is running, so its mods can't be moved out yet. Close it, or Copy instead.");

@@ -124,6 +124,7 @@ namespace MinecraftModManager
             {
                 string dir = modsDir;
                 ResolveModFile(dir, name);
+                RefuseCheckedOut(dir, name, "switch it to another version"); // (CheckedOut.cs)
                 Dictionary<string, object> match = CfMatchFor(dir, name);
                 if (match == null) throw new UserError(name + " isn't on CurseForge.");
                 long id = CfId(Get(match, "id"));

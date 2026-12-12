@@ -107,10 +107,12 @@ namespace MinecraftModManager
             var turnOn = new List<string>();
             var turnOff = new List<string>();
             var untouched = new List<string>();
+            HashSet<string> held = CheckedOutIn(modsDir); // checked-out mods stay as they are (CheckedOut.cs)
             foreach (FileInfo f in new DirectoryInfo(modsDir).GetFiles().Where(f => JarName.IsMatch(f.Name)))
             {
                 bool off = f.Name.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase);
                 string key = off ? f.Name.Substring(0, f.Name.Length - ".disabled".Length) : f.Name;
+                if (held.Contains(key)) { untouched.Add(key); continue; }
                 bool want;
                 string id;
                 if (!byKey.TryGetValue(key, out want))

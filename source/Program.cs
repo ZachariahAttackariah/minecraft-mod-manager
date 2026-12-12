@@ -21,7 +21,8 @@
 // Snapshots.cs (snapshots + finding a problem mod) and Cleanup.cs (disk cleanup).
 //
 // Command line (optional): --mods <folder>  --server <folder>  --data <folder>  --port <number>
-//   --no-window (server only, for testing). Test runs with --mods never touch saved settings,
+//   --syncthing <config.xml> (Syncthing settings to use instead of the real ones, for testing)
+//   --no-window (server only, for testing). Test runs with --mods never touch saved settings or Syncthing (unless --syncthing is given),
 //   use no server folder unless --server is given, and keep snapshots in a temp folder unless --data is given.
 // Built with the C# 5 compiler that ships with Windows plus Microsoft's WebView2 DLLs; see build.ps1.
 
@@ -113,6 +114,7 @@ namespace MinecraftModManager
                 else if (args[i] == "--server" && i + 1 < args.Length) serverArg = args[++i];
                 else if (args[i] == "--data" && i + 1 < args.Length) dataArg = args[++i];
                 else if (args[i] == "--prism" && i + 1 < args.Length) prismDataOverride = Path.GetFullPath(args[++i]);
+                else if (args[i] == "--syncthing" && i + 1 < args.Length) syncthingConfigOverride = Path.GetFullPath(args[++i]);
                 else if (args[i] == "--server-installer" && i + 1 < args.Length) serverInstallerOverride = Path.GetFullPath(args[++i]);
                 else if (args[i] == "--port" && i + 1 < args.Length) port = int.Parse(args[++i]);
                 else if (args[i] == "--no-window" || args[i] == "--no-browser") showWindow = false;
@@ -602,6 +604,8 @@ namespace MinecraftModManager
                         List<string> needs = new List<string>();
                         if (enable && PrefFlag("autoLibraries", true))
                             try { needs = TurnedOffNeeds(files); } catch (Exception) { }
+                        HashSet<string> held = CheckedOutIn(modsDir); // a checked-out library stays as it is
+                        needs = needs.Where(n => !held.Contains(BaseJarName(n))).ToList();
                         foreach (string file in files)
                         {
                             try { results.Add(Obj("file", file, "newFile", SetEnabled(file, enable))); }
@@ -1242,6 +1246,7 @@ namespace MinecraftModManager
             {
                 string dir = modsDir;
                 string path = ResolveModFile(dir, name);
+                RefuseCheckedOut(dir, name, "turn it on or off"); // (CheckedOut.cs)
                 bool isDisabled = name.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase);
                 if (enable && !isDisabled) throw new UserError(name + " is already enabled.");
                 if (!enable && isDisabled) throw new UserError(name + " is already disabled.");
@@ -1261,6 +1266,7 @@ namespace MinecraftModManager
             {
                 string dir = modsDir;
                 string path = ResolveModFile(dir, name);
+                RefuseCheckedOut(dir, name, "delete or replace it");
                 AssertNotInUse(path);
                 if (!RecyclePaths(new[] { path }))
                     throw new UserError("Windows couldn't move " + name + " to the Recycle Bin. Nothing was deleted.");
@@ -1781,6 +1787,7 @@ namespace MinecraftModManager
         // the same mod is already there, and only then sends the jar it replaces to the Recycle Bin.
         static string DownloadJar(Uri url, string name, string expected, string site, string dir, bool disabled, string replacing, List<string> notes)
         {
+            if (replacing != null) RefuseCheckedOut(dir, replacing, "update it or switch its version"); // before anything is downloaded
             string finalName = name + (disabled ? ".disabled" : "");
             bool sameName = replacing != null && (string.Equals(replacing, name, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(replacing, name + ".disabled", StringComparison.OrdinalIgnoreCase));
@@ -1873,6 +1880,7 @@ namespace MinecraftModManager
                     try
                     {
                         string path = ResolveModFile(dir, name);
+                        RefuseCheckedOut(dir, name, "update it"); // (CheckedOut.cs)
                         string hash;
                         if (!hashes.TryGetValue(name, out hash) || VersionByHash[hash] == null)
                         {
@@ -2005,7 +2013,7 @@ namespace MinecraftModManager
                 {
                     if (!order.Contains(tag))
                     {
-                        doc.Tags.Add(new KeyValuePair<string, string>(tag, ""));
+                        doc.Tags.Add(new KeyValuePair<string, string>(tag, tag == CheckedOutTag ? CheckedOutDescription : ""));
                         order.Add(tag);
                     }
                 }
@@ -2045,6 +2053,7 @@ namespace MinecraftModManager
         // ---- Managing the tags themselves (the "tags" list in mod-tags.json) ----
         // client and server are the side tags the app's side filter and C/S boxes rely on:
         // their description can change, but they can't be renamed or deleted.
+        // checked-out (CheckedOut.cs) is offered in every folder and can't be renamed or deleted either.
 
         static readonly string[] SideTags = { "client", "server" };
 
@@ -2090,11 +2099,12 @@ namespace MinecraftModManager
                 string path = TagsPath();
                 TagsDoc doc = LoadTagsDoc(path);
                 int index = doc.Tags.FindIndex(t => t.Key == name);
-                if (index < 0 && !doc.Mods.Values.Any(tags => tags.Contains(name))) throw new UserError("There's no tag called " + name + " any more. Refresh and try again.");
+                if (index < 0 && name != CheckedOutTag && !doc.Mods.Values.Any(tags => tags.Contains(name))) throw new UserError("There's no tag called " + name + " any more. Refresh and try again.");
                 bool renaming = newName != name;
                 if (renaming)
                 {
                     if (SideTags.Contains(name)) throw new UserError(name + " is a side tag the app relies on, so it can't be renamed.");
+                    if (name == CheckedOutTag) throw new UserError(CheckedOutTag + " is a tag the app relies on (it keeps a mod from being changed), so it can't be renamed.");
                     CheckTagName(newName);
                     if (doc.Tags.Any(t => t.Key == newName) || doc.Mods.Values.Any(tags => tags.Contains(newName)))
                         throw new UserError("There's already a tag called " + newName + ".");
@@ -2125,6 +2135,7 @@ namespace MinecraftModManager
             if (string.IsNullOrEmpty(name)) throw new UserError("No tag was chosen.");
             RequireOwnTags(modsDir);
             if (SideTags.Contains(name)) throw new UserError(name + " is a side tag the app relies on, so it can't be deleted.");
+            if (name == CheckedOutTag) throw new UserError(CheckedOutTag + " is a tag the app relies on (it keeps a mod from being changed), so it can't be deleted. Take it off the mods instead.");
             lock (FileLock)
             {
                 string path = TagsPath();

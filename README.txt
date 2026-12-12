@@ -107,6 +107,10 @@ Mods page
   tags beat shown ones. Settings > Mod list > Hiding a tag can make a second click hide instead.
   The Libraries page's tag panel shows the tags its libraries have (library among them); the Mods page's
   shows every tag but library.
+  checked-out is a tag every folder offers (it can't be renamed or deleted): the app leaves a mod with it as
+  it is. No turning it on or off, deleting, updating, switching versions, cutting or moving it; batch
+  actions, presets, version fixes, the problem-mod finder, snapshot restores and shared-mod updates pass it
+  by and say so. It can still be copied, and its details, configs and tags still work.
   Detect (by "Where each jar installs") works out client only, server only or both for every jar, trusting
   in this order: the jar's metadata (clientSideOnly, a Fabric environment); its code (an entry point that
   only loads on the client or the server); Modrinth's client / server info; then what's inside it (block
@@ -251,6 +255,12 @@ Sharing between instances
                       or already have the file. Joining takes the shared configs and adds any only that
                       instance has. Overwritten files are backed up in ...\sync-backups\<time>\instances.
   The shared files are in %LOCALAPPDATA%\MinecraftModManager\shared.
+  Shared mods and packs are listed in the Shared tab only: the Mods list and the Packs tab leave them out,
+  with a "Show shared" box (and how many there are) to list them too.
+  Each computer has its own shared files and copies them in itself, so they're kept out of Syncthing: every
+  shared file's name is listed in the .stignore of every folder Syncthing syncs on this computer (between
+  two comment lines of the app's; other lines are left alone), which keeps that file from syncing wherever
+  it is in the folder.
 
 Play and the pre-launch check
   The launcher stays out of sight (Settings > Play > "Keep the launcher out of sight", on by default):

@@ -12,6 +12,9 @@
 //    updated themselves isn't touched.
 //  - Tags go along: the collection keeps its own mod-tags.json, and a copy gets the same tags in the
 //    folder it lands in (never in a folder whose tags belong to another tool, see LinkedTags.cs).
+//  - The collection is this computer's own (its data folder), and every shared file's name is kept out of
+//    Syncthing in every folder it syncs (SyncIgnore.cs), so computers never send each other their copies.
+//  - The mod lists leave shared mods out (they're listed in the Shared tab) unless Show shared is ticked.
 
 using System;
 using System.Collections.Generic;
@@ -174,6 +177,7 @@ namespace MinecraftModManager
         {
             var s = new AlwaysStatus();
             List<FileInfo> jars = Directory.Exists(t.Dir) ? new DirectoryInfo(t.Dir).GetFiles().Where(f => JarName.IsMatch(f.Name)).ToList() : new List<FileInfo>();
+            HashSet<string> held = CheckedOutIn(t.Dir); // a checked-out copy is never swapped, so it isn't waiting
             bool connector = jars.Any(f => GetJarMeta(f).Mods.Concat(GetJarMeta(f).Nested).Any(m => m.Id == "connector"));
             foreach (FileInfo source in collection)
             {
@@ -183,7 +187,8 @@ namespace MinecraftModManager
                 if (same.Count > 0)
                 {
                     s.Present++;
-                    if (OwnStaleCopy(same, source, placed) != null) s.Stale.Add(name);
+                    FileInfo stale = OwnStaleCopy(same, source, placed);
+                    if (stale != null && !held.Contains(BaseJarName(stale.Name))) s.Stale.Add(name);
                     continue;
                 }
                 string why = AlwaysMisfit(GetJarMeta(source), t.Minecraft, t.Loader, connector);
@@ -213,6 +218,7 @@ namespace MinecraftModManager
             lock (AlwaysLock)
             {
                 List<FileInfo> collection = AlwaysJars();
+                TryUpdateSharedSyncIgnore(); // Syncthing hears first, so it never picks a copy up (SyncIgnore.cs)
                 if (collection.Count == 0) return 0;
                 AlwaysState state = LoadAlwaysState();
                 TagsDoc colTags = null;
@@ -260,7 +266,7 @@ namespace MinecraftModManager
                     continue;
                 }
                 FileInfo old = OwnStaleCopy(same, source, placed);
-                if (old == null) continue;
+                if (old == null || IsCheckedOut(t.Dir, old.Name)) continue;
                 bool off = old.Name.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase);
                 string target = Path.Combine(t.Dir, source.Name + (off ? ".disabled" : ""));
                 if (!string.Equals(old.FullName, target, StringComparison.OrdinalIgnoreCase) && File.Exists(target)) continue;
@@ -464,6 +470,7 @@ namespace MinecraftModManager
                             {
                                 string hash;
                                 if (!placed.TryGetValue(BaseJarName(copy.Name), out hash) || FileSha1(copy) != hash) continue;
+                                if (IsCheckedOut(t.Dir, copy.Name)) { report.Add(t.Name + ": " + copy.Name + " is checked out, so it stays."); continue; }
                                 if (running) { report.Add(t.Name + " is running, so its copy of " + source.Name + " stays."); continue; }
                                 if (!RecyclePaths(new[] { copy.FullName })) { report.Add(copy.Name + " in " + t.Name + " couldn't be removed (it may be in use)."); continue; }
                                 placed.Remove(BaseJarName(copy.Name));
@@ -489,6 +496,7 @@ namespace MinecraftModManager
                     if (colTags.Mods.Count != before) SaveTagsDoc(tagsPath, colTags);
                 }
                 catch (UserError) { }
+                TryUpdateSharedSyncIgnore(); // their names come off Syncthing's ignore lists
                 SaveAlwaysState(state);
                 Log("Always    " + string.Join(", ", gone.Select(f => f.Name)) + " taken off the list" + (everywhere ? ", with the copies it added" : "; the copies stay where they are"));
             }
@@ -541,10 +549,11 @@ namespace MinecraftModManager
                     "guessed", t.Guessed, "current", SamePath(t.Dir, modsDir), "running", t.GameDir != null && GameRunning(t.GameDir), "linkedTags", HasLinkedTags(t.Dir),
                     "present", s.Present, "missing", s.Missing, "stale", s.Stale, "misfits", s.Misfits);
             }).ToList();
-            return Obj("ok", true, "kind", "mods", "path", AlwaysDir(), "items", mods, "targets", targets);
+            return Obj("ok", true, "kind", "mods", "path", AlwaysDir(), "items", mods, "targets", targets, "syncIgnored", SyncIgnoredFolders());
         }
 
-        // Mod ids and file names in the collection, so the mod list can mark the mods every instance gets.
+        // Mod ids and file names in the collection, so the mod list can mark the mods every instance gets and leave
+        // them out unless "Show shared" is ticked (and the collection's own folder, where nothing is left out).
         static Dictionary<string, object> AlwaysMarks()
         {
             var ids = new List<string>();
@@ -558,7 +567,7 @@ namespace MinecraftModManager
                 }
             }
             catch { }
-            return Obj("ids", ids, "files", files);
+            return Obj("ids", ids, "files", files, "dir", AlwaysDir());
         }
 
         static void OpenAlwaysFolder()

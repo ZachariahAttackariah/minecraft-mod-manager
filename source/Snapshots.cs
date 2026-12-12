@@ -263,14 +263,17 @@ namespace MinecraftModManager
             }
             foreach (FileInfo cur in current.Values)
                 if (!keys.Contains(KeyOf(cur.Name))) steps.Add(new RestoreStep { Kind = "remove", Key = KeyOf(cur.Name), Current = cur.Name });
+            // A checked-out mod stays as it is (CheckedOut.cs).
+            HashSet<string> held = CheckedOutIn(dir);
+            foreach (RestoreStep s in steps) if (s.Current != null && s.Kind != "missing" && held.Contains(KeyOf(s.Current))) s.Kind = "checkedout";
             return steps;
         }
 
         static Dictionary<string, object> StepsObj(List<RestoreStep> steps)
         {
             Func<string, List<object>> of = kind => steps.Where(s => s.Kind == kind).Select(s => (object)s.Key).ToList();
-            return Obj("enable", of("enable"), "disable", of("disable"), "restore", of("restore"), "replace", of("replace"), "remove", of("remove"), "missing", of("missing"),
-                "changes", steps.Count(s => s.Kind != "missing"));
+            return Obj("enable", of("enable"), "disable", of("disable"), "restore", of("restore"), "replace", of("replace"), "remove", of("remove"), "missing", of("missing"), "checkedOut", of("checkedout"),
+                "changes", steps.Count(s => s.Kind != "missing" && s.Kind != "checkedout"));
         }
 
         static Dictionary<string, object> RestorePreview(string id)
@@ -285,7 +288,7 @@ namespace MinecraftModManager
 
         static void ApplyRestore(string dir, List<RestoreStep> steps)
         {
-            foreach (RestoreStep s in steps.Where(s => s.Current != null && s.Kind != "missing"))
+            foreach (RestoreStep s in steps.Where(s => s.Current != null && s.Kind != "missing" && s.Kind != "checkedout"))
                 AssertNotInUse(Path.Combine(dir, s.Current));
             List<string> removing = steps.Where(s => s.Kind == "remove" || s.Kind == "replace").Select(s => Path.Combine(dir, s.Current)).ToList();
             if (!RecyclePaths(removing)) throw new UserError("Windows couldn't move some jars to the Recycle Bin, so the restore stopped part-way. Nothing else was changed.");
@@ -426,6 +429,8 @@ namespace MinecraftModManager
                 List<string> enabled = FolderJars(dir).Where(f => !IsOff(f.Name)).Select(f => f.Name).ToList();
                 var chosen = new HashSet<string>(files.Select(KeyOf), StringComparer.OrdinalIgnoreCase);
                 List<string> suspects = files.Count > 0 ? enabled.Where(chosen.Contains).ToList() : enabled;
+                HashSet<string> held = CheckedOutIn(dir); // checked-out mods are never turned off to test (CheckedOut.cs)
+                suspects = suspects.Where(s => !held.Contains(KeyOf(s))).ToList();
                 if (suspects.Count < 2) throw new UserError("Choose at least two mods that are switched on.");
                 foreach (FileInfo f in FolderJars(dir)) AssertNotInUse(f.FullName);
                 Snapshot snap = TakeSnapshot(dir, store, "Before finding a problem mod", true);
