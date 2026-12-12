@@ -310,6 +310,7 @@ button.result-author:hover, button.result-author:focus-visible { color: var(--in
 .tag-manage-filter { width: auto; flex: none; margin: 12px 20px 0; }
 .tag-group { margin: 6px 0 0; font: 700 10.5px/1.2 var(--font-body); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
 .tag-group:first-child { margin-top: 0; }
+.tag-pin-sep { grid-column: 1 / -1; height: 0; margin: 3px 0; border-top: 1px solid color-mix(in srgb, var(--muted) 45%, transparent); }
 .fold { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: -4px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 3px; cursor: pointer; transition: transform 0.15s; }
 .fold:hover { color: var(--ink); background: var(--btn); }
 .panel.folded .fold { transform: rotate(-90deg); }
@@ -3000,10 +3001,17 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       return currentView === "libraries" ? area.counts[t] > 0 || LIBRARY_TAGS.indexOf(t) >= 0 : LIBRARY_TAGS.indexOf(t) < 0;
     })
       .filter(function (t) { return !f || tagMatches(t, f) || state.tags.indexOf(t) >= 0 || state.excluded.indexOf(t) >= 0; });
+    // checked-out is pinned in its own little section at the top, apart from the other tags.
+    var pinCheckedOut = shownTags.indexOf(CHECKED_OUT) >= 0;
+    shownTags = shownTags.filter(function (t) { return t !== CHECKED_OUT; });
     var lists = shownTags.filter(function (t) { return LIST_TAGS.test(t); });
     var topics = shownTags.filter(function (t) { return !LIST_TAGS.test(t); });
     var groups = lists.length && topics.length ? [["Topics", topics], ["Lists", lists]] : [["", shownTags]];
-    if (!shownTags.length) grid.append(h("p", { class: "hint", style: "margin:0" }, "No tag matches “" + f + "”."));
+    if (!shownTags.length && !pinCheckedOut) grid.append(h("p", { class: "hint", style: "margin:0" }, "No tag matches “" + f + "”."));
+    if (pinCheckedOut) {
+      tagCard(CHECKED_OUT);
+      if (shownTags.length || currentView !== "libraries") grid.append(h("div", { class: "tag-pin-sep", role: "separator" }));
+    }
     groups.forEach(function (g) {
       if (g[0]) grid.append(h("div", { class: "tag-group" }, g[0]));
       g[1].forEach(function (t) { tagCard(t); });
