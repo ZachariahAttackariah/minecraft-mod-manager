@@ -4,6 +4,7 @@ What changed in Minecraft Mod Manager, newest first. The app shows this under Se
 and after an update it offers what's new since the last time it was opened.
 
 ## 2026-12-12
+- Notifications at the bottom right never grow taller than the window: a long message scrolls inside its notice, a tall stack of them scrolls with the newest in view, and long messages stay up longer before fading (hovering still keeps any of them up).
 - Shared mods are listed in the Shared tab only. The Mods and Libraries lists leave them out (the jars stay in the folder as before), with a Show shared box in the list's heading, and how many there are, to list them too. The box is remembered, it only shows where the folder has shared mods, and searching for is:shared still finds them.
 - Shared resource packs, shader packs and data packs work the same way in the Packs tab: listed in the Shared tab, with the same Show shared box beside the sort menu.
 - Shared files stay out of Syncthing. Every shared mod (on or off), pack and shader settings file is listed by name in the .stignore (Syncthing's ignore list) of every folder Syncthing syncs on this computer, so a copy never syncs, whichever folder it's in. Each computer keeps its own list for its own shared files; the list follows the Shared tab as files are added or removed, and other lines in .stignore are left alone. The Shared tab says which folders it covers.
