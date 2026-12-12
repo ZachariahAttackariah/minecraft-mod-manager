@@ -5213,10 +5213,13 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       if (hasTag(t)) tagsOnTop.on[t] = true;
     });
     if (menuTagFilter.at !== menuOpenedAt) menuTagFilter = { at: menuOpenedAt, q: "", raw: "" };
-    var addOption = function (t, into) {
+    // addOption(t) goes in the list (forEach passes an index as its second argument, so it takes only t);
+    // addOptionInto puts checked-out in its own section.
+    var addOption = function (t) { addOptionInto(t, list); };
+    var addOptionInto = function (t, into) {
       var n = rows.filter(function (r) { return r.tags.indexOf(t) >= 0; }).length;
       var checked = n === 0 ? "false" : n === rows.length ? "true" : "mixed";
-      (into || list).append(h("button", { type: "button", class: "tag-opt", role: "checkbox", "aria-checked": checked, "data-tag": t, style: "--c:" + colorOf(t),
+      into.append(h("button", { type: "button", class: "tag-opt", role: "checkbox", "aria-checked": checked, "data-tag": t, style: "--c:" + colorOf(t),
           "aria-label": t + (checked === "mixed" ? ", on " + n + " of " + rows.length + " mods" : ""),
           disabled: !connected, title: model.defs[t] || null,
           onclick: function () { if (checked === "true") applyTags(rows, [], [t], t); else applyTags(rows, [t], [], t); } },
@@ -5231,7 +5234,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       var shown = model.order.filter(function (t) { return !f || tagMatches(t, f); });
       var pin = shown.indexOf(CHECKED_OUT) >= 0;
       shown = shown.filter(function (t) { return t !== CHECKED_OUT; });
-      if (pin) addOption(CHECKED_OUT, pinned);
+      if (pin) addOptionInto(CHECKED_OUT, pinned);
       pinned.hidden = !pin;
       var onTop = shown.filter(function (t) { return tagsOnTop.on[t]; });
       var rest = shown.filter(function (t) { return !tagsOnTop.on[t]; });
