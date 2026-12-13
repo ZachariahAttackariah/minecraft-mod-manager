@@ -2642,7 +2642,9 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       });
     }
     rows.forEach(function (r) {
-      r.topics = r.tags.filter(function (t) { return SIDE_TAGS.indexOf(t) < 0; })
+      // Topic tags: not client / server, and not checked-out / borrowed, which are a state shown by the row's
+      // lock or borrowed mark (so a mod with only those still counts as untagged).
+      r.topics = r.tags.filter(function (t) { return SIDE_TAGS.indexOf(t) < 0 && CHECKOUT_TAGS.indexOf(t) < 0; })
         .sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); });
       var c = r.tags.indexOf("client") >= 0, sv = r.tags.indexOf("server") >= 0;
       r.side = c && sv ? "both" : c ? "client" : sv ? "server" : "none";
@@ -3117,7 +3119,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     }
     var untagged = area.present.filter(function (r) { return !r.topics.length; }).length;
     if (currentView !== "libraries") grid.append(h("button", { type: "button", class: "tag-card", style: "--c:var(--muted)", "aria-pressed": String(state.untagged), onclick: toggleUntagged,
-        title: "Jars with no tags besides client / server." },
+        title: "Jars with no tags besides client / server (checked-out and borrowed don't count)." },
       h("span", { class: "row1" }, h("span", { class: "name" }, "untagged"), h("span", { class: "count" }, String(untagged)))));
   }
 

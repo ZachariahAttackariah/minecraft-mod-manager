@@ -4,6 +4,7 @@ What changed in Minecraft Mod Manager, newest first. The app shows this under Se
 and after an update it offers what's new since the last time it was opened.
 
 ## 2026-12-12
+- Checked-out and borrowed no longer count as topic tags: a mod with only those (and client / server) is listed under untagged, and they no longer show among the row's tag chips. The lock or borrowed mark beside the file name still shows it, and the two stay pinned at the top of the Tags panel to filter by.
 - A mod checked out to (or borrowed from) a folder inside an instance, such as a storage folder in a planning instance, is named by that folder rather than the instance it sits in.
 - Resting the cursor on a checked-out mod's row says where it's checked out to (and since when); on a borrowed mod's row, where it's borrowed from. On a phone, tap the lock mark (or the borrowed mark) beside the file name to see the same.
 - A checked-out mod's on/off switch, delete and update buttons are greyed out (the switch grey whether the mod is on or off), even when its row is hovered or picked. Its details page greys out Turn on/off, Delete and Update too, and adds Check back in.
