@@ -480,6 +480,7 @@ html[data-desc="off"] .row .desc-line { display: none; }
 .mark.always { color: var(--accent); }
 .mark.checked-out { color: var(--warn); }
 .mark.checkout-copy { color: var(--accent); }
+.mark.labeled { display: inline-flex; align-items: center; gap: 3px; font: 600 11px/1.3 var(--font-body); white-space: nowrap; }
 .menu-held { font-weight: 500; color: var(--warn); }
 .always-list { display: grid; gap: 6px; }
 .always-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
@@ -3265,8 +3266,8 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       if (r.held && r.held.why === "needed") badges.push(h("span", { class: "mark pin", title: "Kept on this version: " + r.held.by + ", and " + r.held.versionNumber + " (the newest) doesn't fit that" }, icon("pin")));
       if (ex.note) badges.push(h("span", { class: "mark note", title: ex.note }, icon("note")));
       // Tapping the mark says where it went (or came from), for a phone, which has no hover.
-      if (isCheckedOut(r)) badges.push(h("button", { type: "button", class: "mark checked-out", "data-action": "checkout-info", "aria-label": checkoutTitle(r) }, icon("lock")));
-      if (isCheckoutCopy(r)) badges.push(h("button", { type: "button", class: "mark checkout-copy", "data-action": "checkout-info", "aria-label": checkoutTitle(r) }, icon("checkout")));
+      if (isCheckedOut(r)) badges.push(h("button", { type: "button", class: "mark labeled checked-out", "data-action": "checkout-info", "aria-label": checkoutTitle(r) }, icon("lock"), h("span", { "aria-hidden": "true" }, "checked out")));
+      if (isCheckoutCopy(r)) badges.push(h("button", { type: "button", class: "mark labeled checkout-copy", "data-action": "checkout-info", "aria-label": checkoutTitle(r) }, icon("checkout"), h("span", { "aria-hidden": "true" }, "borrowed")));
       if (isAlways(r)) badges.push(h("span", { class: "mark always", title: "Shared: the app adds this mod to every instance it manages (see the Shared tab)" }, icon("layers")));
       if (r.status !== "missing" && isNewRow(r)) badges.push(h("span", { class: "badge new", title: "Added or changed in the last " + NEW_DAYS + " days" }, "new"));
       if (r.status !== "missing" && currentView === "libraries" && !r.requiredBy)
