@@ -2911,8 +2911,10 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
   // A list a check-out names, by its name in Prism now when it's an instance (it may have been renamed).
   function checkoutPlace(rec) {
     if (!rec) return "another mod list";
-    var live = rec.instance && inst.data ? inst.data.instances.filter(function (it) { return it.id === rec.instance; })[0] : null;
-    return (live && live.name) || rec.name || "another mod list";
+    // A folder of its own inside an instance (not the instance's mods folder) goes by its own name.
+    var own = rec.rel && !/^mods$/i.test(rec.rel);
+    var live = !own && rec.instance && inst.data ? inst.data.instances.filter(function (it) { return it.id === rec.instance; })[0] : null;
+    return (live && live.name) || (own ? rec.name || rec.rel.split(/[\\\/]/).pop() : rec.name) || "another mod list";
   }
   function outToName(r) { return checkoutPlace(r && r.outTo); }
   function checkoutTitle(r) {
