@@ -114,6 +114,8 @@ Mods page
   say so. It can still be copied, and its details, configs and other tags still work. Check back in, from
   either list, brings the copy home if it was changed (the old jar to the Recycle Bin), removes the copy
   from the other list and takes the lock off. Neither checked-out nor borrowed is ticked by hand.
+  When the mods need others (their jars' required dependencies, and theirs in turn) that the other list
+  doesn't have, Check out asks first whether to check those out too.
   Detect (by "Where each jar installs") works out client only, server only or both for every jar, trusting
   in this order: the jar's metadata (clientSideOnly, a Fabric environment); its code (an entry point that
   only loads on the client or the server); Modrinth's client / server info; then what's inside it (block

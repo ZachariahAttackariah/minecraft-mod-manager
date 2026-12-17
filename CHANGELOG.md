@@ -3,6 +3,9 @@
 What changed in Minecraft Mod Manager, newest first. The app shows this under Settings â†’ Changelog,
 and after an update it offers what's new since the last time it was opened.
 
+## 2026-12-17
+- Check out asks about dependencies. When the mods being checked out require others (read from their jars, and what those require in turn) that the mod list they're going to doesn't have, on or off, Check out first asks whether to check those out too: one needed mod is a yes or no, several are listed with what needs each and can be unticked. Yes checks them all out together, the same way (copies to change there, originals here locked). A mod's own jar is preferred, in the version asked for; a needed mod that comes only inside another jar here brings that jar when just one mod carries it (Create Aeronautics' parts), and when several do (Flywheel) they're named for you to pick. Ones that can't come along are said instead: not in this list either, checked out somewhere else already (or checked out to that list with its copy gone), borrowed, shared (the Shared tab supplies those), or turned off in the other list.
+
 ## 2026-12-12
 - The lock mark on a checked-out mod now says "checked out" beside it, and the mark on a borrowed mod says "borrowed".
 - Checked-out and borrowed no longer count as topic tags: a mod with only those (and client / server) is listed under untagged, and they no longer show among the row's tag chips. The lock or borrowed mark beside the file name still shows it, and the two stay pinned at the top of the Tags panel to filter by.

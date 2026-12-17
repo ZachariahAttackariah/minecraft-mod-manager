@@ -15,6 +15,9 @@
 //  - The copy gets the "borrowed" tag, checked-out's partner. Neither is ticked or unticked by hand: they come
 //    and go with these two, and neither can be renamed or deleted. Folders whose tags belong to another tool (LinkedTags.cs) can't check out or take check-outs, but
 //    a "Checked out" tag there still locks a mod.
+//  - Dependencies (CheckOutNeeds): before checking out, the page asks for what the mods require (from their jars'
+//    own metadata, and what those require in turn) that the other list doesn't have. The jars here that provide
+//    them are offered to check out along with them; the page asks, then checks them all out in one go.
 
 using System;
 using System.Collections.Generic;
@@ -130,19 +133,29 @@ namespace MinecraftModManager
 
         // ---------- Check out ----------
 
+        // The mod list a check-out goes to: its folder, the Prism instance it is (null for another mods folder) and its name.
+        static string CheckOutTarget(string to, out InstanceInfo target, out string destName)
+        {
+            if (string.IsNullOrWhiteSpace(to)) throw new UserError("No mod list was chosen.");
+            string dest = Path.GetFullPath(to);
+            InstanceInfo found = PrismInstances().FirstOrDefault(i => SamePath(i.Mods, dest));
+            bool known;
+            lock (recentFolders) known = found != null || recentFolders.Any(f => SamePath(f, dest));
+            if (!known) throw new UserError("That mod list isn't in the list any more. Close this and try again.");
+            if (SamePath(dest, modsDir)) throw new UserError("They're in this mod list already.");
+            if (found != null && found.Loader == null) throw new UserError(found.Name + " has no mod loader, so it can't take mods.");
+            if (found == null && !Directory.Exists(dest)) throw new UserError(dest + " isn't there any more.");
+            target = found;
+            destName = found != null ? found.Name : FolderLabel(dest);
+            return dest;
+        }
+
         static Dictionary<string, object> CheckOutMods(List<string> files, string to)
         {
             if (files.Count == 0) throw new UserError("Nothing was selected.");
-            if (string.IsNullOrWhiteSpace(to)) throw new UserError("No mod list was chosen.");
-            string src = modsDir, dest = Path.GetFullPath(to);
-            InstanceInfo target = PrismInstances().FirstOrDefault(i => SamePath(i.Mods, dest));
-            bool known;
-            lock (recentFolders) known = target != null || recentFolders.Any(f => SamePath(f, dest));
-            if (!known) throw new UserError("That mod list isn't in the list any more. Close this and try again.");
-            if (SamePath(dest, src)) throw new UserError("They're in this mod list already.");
-            if (target != null && target.Loader == null) throw new UserError(target.Name + " has no mod loader, so it can't take mods.");
-            if (target == null && !Directory.Exists(dest)) throw new UserError(dest + " isn't there any more.");
-            string destName = target != null ? target.Name : FolderLabel(dest);
+            InstanceInfo target;
+            string destName;
+            string src = modsDir, dest = CheckOutTarget(to, out target, out destName);
             if (HasLinkedTags(src)) throw new UserError("This folder's tags come from another launcher's tag file, so nothing here can be checked out (the lock couldn't be written).");
             if (HasLinkedTags(dest)) throw new UserError(destName + "'s tags come from another launcher's tag file, so nothing can be checked out to it.");
 
@@ -217,6 +230,190 @@ namespace MinecraftModManager
                 Log("Checkout  " + string.Join(", ", pasted.Select(BaseJarName)) + " from " + FolderOwnerName(src) + " to " + destName + " (" + dest + ")");
             }
             return Obj("ok", true, "checkedOut", pasted, "to", destName, "notes", notes);
+        }
+
+        // ---------- What a check-out needs ----------
+
+        sealed class CheckOutNeed
+        {
+            public FileInfo Jar;
+            public string Name, Version, Range;
+            public readonly List<string> NeededBy = new List<string>(), NeededByFiles = new List<string>();
+            public readonly List<string> Inside = new List<string>(); // needed for mods bundled inside it (not its own)
+        }
+
+        // Kind: off-there (the other list has it, turned off), not-here, inside (here only inside other mods, several:
+        // Carriers), held (checked out somewhere already; Gone when that's the other list itself, which no longer has
+        // the copy), borrowed, shared (the Shared tab supplies it).
+        sealed class CheckOutGap
+        {
+            public string Id, Name, Kind, Where;
+            public bool Gone;
+            public readonly List<string> Carriers = new List<string>();
+            public readonly List<string> NeededBy = new List<string>(), NeededByFiles = new List<string>();
+        }
+
+        // Before a check-out: what the mods going out require (the required dependencies in their jars' metadata,
+        // their bundled parts' too, and what those require in turn) that the other list doesn't have, on or off.
+        // Each is looked for in this folder: that mod's own jar, or failing one, the one mod here that carries it inside
+        // (Create Aeronautics is a shell whose bundled parts addons need). Those are offered to check out with them.
+        // The rest are only told: not here either, only inside several other mods, checked out somewhere already,
+        // borrowed, shared, or in the other list but turned off there. Changes nothing.
+        static Dictionary<string, object> CheckOutNeeds(List<string> files, string to)
+        {
+            if (files.Count == 0) throw new UserError("Nothing was selected.");
+            InstanceInfo target;
+            string destName;
+            string src = modsDir, dest = CheckOutTarget(to, out target, out destName);
+            Func<string, bool> isOff = n => n.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase);
+            Func<JarMeta, IEnumerable<ModInfo>> idsOf = m => m.Mods.Concat(m.Nested);
+            Func<string, string, bool> same = (a, b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+            Func<FileInfo, string> nameOf = f => { ModInfo m = MainMod(GetJarMeta(f)); return (m != null ? m.Name ?? m.Id : null) ?? BaseJarName(f.Name); };
+            List<FileInfo> srcJars = new DirectoryInfo(src).GetFiles().Where(f => JarName.IsMatch(f.Name)).ToList();
+            List<FileInfo> destJars = Directory.Exists(dest) ? new DirectoryInfo(dest).GetFiles().Where(f => JarName.IsMatch(f.Name)).ToList() : new List<FileInfo>();
+            // A jar is a mod's own when the mod is its own (or it's a wrapper whose only mod is inside, like Kotlin for Forge).
+            Func<FileInfo, string, bool> ownOf = (f, id) => GetJarMeta(f).Mods.Any(m => same(m.Id, id)) || (GetJarMeta(f).Kind == "none" && GetJarMeta(f).Nested.Any(m => same(m.Id, id)));
+            var ownHere = new HashSet<string>(srcJars.SelectMany(f => GetJarMeta(f).Kind == "none" ? GetJarMeta(f).Nested : GetJarMeta(f).Mods).Select(m => m.Id), StringComparer.OrdinalIgnoreCase);
+
+            // What the other list has, turned on, and turned off (by mod id, bundled ones too: they load as well).
+            var onThere = new HashSet<string>(destJars.Where(f => !isOff(f.Name)).SelectMany(f => idsOf(GetJarMeta(f))).Select(m => m.Id), StringComparer.OrdinalIgnoreCase);
+            var offThere = new Dictionary<string, FileInfo>(StringComparer.OrdinalIgnoreCase);
+            foreach (FileInfo f in destJars.Where(f => isOff(f.Name)))
+                foreach (ModInfo m in idsOf(GetJarMeta(f))) if (!offThere.ContainsKey(m.Id)) offThere[m.Id] = f;
+            // A server's own mods folder doesn't need client-only dependencies (as TurnedOffNeeds).
+            bool serverFolder = serverDir != null && SamePath(Path.Combine(serverDir, "mods"), dest);
+
+            // Jars here that can't go: checked out already, borrowed from another list, or shared copies (which
+            // Check out leaves to the Shared tab, like the page does).
+            HashSet<string> held = CheckedOutIn(src);
+            TagsDoc srcTags = TagsDocOf(src);
+            Dictionary<string, object> outs = srcTags == null ? null : ExtraObj(srcTags, "checkouts", false);
+            Dictionary<string, object> copiesHere = srcTags == null ? null : ExtraObj(srcTags, "checkedOutFrom", false);
+            Func<FileInfo, bool> borrowed = f => KeyIn(copiesHere, WorkKey(MainId(f), BaseJarName(f.Name))) != null
+                || (srcTags != null && srcTags.Mods.Any(kv => same(BaseJarName(kv.Key), BaseJarName(f.Name)) && kv.Value.Contains(BorrowedTag)));
+            var sharedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var sharedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (FileInfo f in AlwaysJars()) { string id = MainId(f); if (id != null) sharedIds.Add(id); else sharedFiles.Add(BaseJarName(f.Name)); }
+            Func<FileInfo, bool> shared = f => { string id = MainId(f); return id != null ? sharedIds.Contains(id) : sharedFiles.Contains(BaseJarName(f.Name)); };
+            Func<FileInfo, bool> blocked = f => held.Contains(BaseJarName(f.Name)) || borrowed(f) || shared(f);
+
+            var going = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // jars going out: those picked, and those offered
+            var provided = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var queue = new Queue<FileInfo>();
+            foreach (string f in files.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                var jar = new FileInfo(ResolveModFile(src, f));
+                if (!going.Add(jar.Name)) continue;
+                foreach (ModInfo m in idsOf(GetJarMeta(jar))) provided.Add(m.Id);
+                queue.Enqueue(jar);
+            }
+            var needs = new List<CheckOutNeed>();
+            var gaps = new List<CheckOutGap>();
+            Action<List<string>, List<string>, string, string> addBy = (names, jars, name, file) => { if (!jars.Contains(file)) { jars.Add(file); names.Add(name); } };
+            while (queue.Count > 0)
+            {
+                FileInfo jar = queue.Dequeue();
+                JarMeta meta = GetJarMeta(jar);
+                string owner = nameOf(jar);
+                bool loaderMod = meta.Kind == "neoforge" || meta.Kind == "forge";
+                // Those with a jar of their own here first, so a mod that carries another inside (Create, with Flywheel
+                // and Ponder) is offered for itself before anything is looked for that only comes inside a jar.
+                List<DepInfo> reqs = meta.AllDeps()
+                    .Where(d => d.Type == "required" && !string.IsNullOrEmpty(d.Id) && !BuiltInIds.Contains(d.Id) && !(serverFolder && d.Side == "CLIENT"))
+                    .GroupBy(d => d.Id, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
+                    .OrderBy(d => ownHere.Contains(d.Id) ? 0 : 1).ToList();
+                foreach (DepInfo dep in reqs)
+                {
+                    string id = dep.Id;
+                    if (idsOf(meta).Any(m => same(m.Id, id)) || onThere.Contains(id)) continue;
+                    if (provided.Contains(id))
+                    {
+                        // Going already: one of those picked, or offered for another of them.
+                        CheckOutNeed n = needs.FirstOrDefault(x => idsOf(GetJarMeta(x.Jar)).Any(m => same(m.Id, id)));
+                        if (n == null || n.Jar.Name == jar.Name) continue;
+                        addBy(n.NeededBy, n.NeededByFiles, owner, jar.Name);
+                        if (!ownOf(n.Jar, id))
+                        {
+                            string part = idsOf(GetJarMeta(n.Jar)).First(m => same(m.Id, id)).Name ?? id;
+                            if (part != n.Name && !n.Inside.Contains(part)) n.Inside.Add(part);
+                        }
+                        continue;
+                    }
+                    CheckOutGap gap = gaps.FirstOrDefault(g => same(g.Id, id));
+                    if (gap != null) { addBy(gap.NeededBy, gap.NeededByFiles, owner, jar.Name); continue; }
+                    gap = new CheckOutGap { Id = id, Name = id };
+                    FileInfo off;
+                    if (offThere.TryGetValue(id, out off)) { gap.Kind = "off-there"; gap.Name = nameOf(off); }
+                    else
+                    {
+                        List<FileInfo> cands = srcJars.Where(f => !going.Contains(f.Name) && idsOf(GetJarMeta(f)).Any(m => same(m.Id, id))).ToList();
+                        Func<FileInfo, string> ver = f => idsOf(GetJarMeta(f)).First(m => same(m.Id, id)).Version ?? "";
+                        // Its own jar, even one that can't go (that's said, rather than offering another mod that carries
+                        // it). With none, a jar that carries it inside, but only when one mod here does (Create
+                        // Aeronautics' shell for its parts): when several do (Flywheel inside Create and in mods that
+                        // happen to bundle it), which one is the user's call, so they're named instead.
+                        List<FileInfo> pool = cands.Where(f => ownOf(f, id)).ToList();
+                        List<string> homes = null;
+                        if (pool.Count == 0)
+                        {
+                            homes = cands.GroupBy(f => MainId(f) ?? BaseJarName(f.Name), StringComparer.OrdinalIgnoreCase).Select(g => nameOf(g.First()))
+                                .OrderBy(s => s, StringComparer.OrdinalIgnoreCase).ToList();
+                            if (homes.Count == 1) pool = cands;
+                        }
+                        // One that can go, in the version wanted, turned on, newest.
+                        FileInfo pick = pool.OrderBy(f => blocked(f) ? 1 : 0).ThenBy(f => InRange(ver(f), dep.Range) ? 0 : 1)
+                            .ThenBy(f => isOff(f.Name) ? 1 : 0).ThenByDescending(ver, Comparer<string>.Create(CompareVersions)).FirstOrDefault();
+                        if (pick == null && homes != null && homes.Count > 1)
+                        {
+                            // It also needs one of those (Create, for Flywheel): it comes with that one, offered or told.
+                            if (cands.Select(MainId).Any(cid => cid != null && reqs.Any(d => same(d.Id, cid)))) continue;
+                            gap.Kind = "inside";
+                            gap.Name = idsOf(GetJarMeta(cands[0])).First(m => same(m.Id, id)).Name ?? id;
+                            gap.Carriers.AddRange(homes);
+                        }
+                        else if (pick == null)
+                        {
+                            if (!loaderMod) continue; // a Fabric mod's own needs: the pre-launch check leaves those to Connector too
+                            gap.Kind = "not-here";
+                        }
+                        else if (held.Contains(BaseJarName(pick.Name)))
+                        {
+                            string rk = KeyIn(outs, BaseJarName(pick.Name));
+                            Dictionary<string, object> rec = rk != null ? D(outs[rk]) : null;
+                            string there = ResolveFolderRef(rec);
+                            gap.Kind = "held";
+                            gap.Name = nameOf(pick);
+                            gap.Where = rec != null ? S(rec, "name") : null;
+                            gap.Gone = there != null && SamePath(there, dest);
+                        }
+                        else if (borrowed(pick)) { gap.Kind = "borrowed"; gap.Name = nameOf(pick); }
+                        else if (shared(pick)) { gap.Kind = "shared"; gap.Name = nameOf(pick); }
+                        else
+                        {
+                            ModInfo main = MainMod(GetJarMeta(pick));
+                            var need = new CheckOutNeed { Jar = pick, Name = nameOf(pick), Version = main != null ? main.Version : ver(pick) };
+                            string inside = ownOf(pick, id) ? null : idsOf(GetJarMeta(pick)).First(m => same(m.Id, id)).Name ?? id;
+                            if (inside == need.Name) inside = null; // a shell named after the part it carries
+                            if (inside != null) need.Inside.Add(inside);
+                            if (!InRange(ver(pick), dep.Range))
+                                need.Range = owner + " needs " + (inside != null ? inside + " " : "") + DescribeRange(dep.Range) + ", and this has " + (ver(pick).Length > 0 ? ver(pick) : "another version");
+                            addBy(need.NeededBy, need.NeededByFiles, owner, jar.Name);
+                            needs.Add(need);
+                            going.Add(pick.Name);
+                            foreach (ModInfo m in idsOf(GetJarMeta(pick))) provided.Add(m.Id);
+                            queue.Enqueue(pick); // and what it needs in turn
+                            continue;
+                        }
+                    }
+                    addBy(gap.NeededBy, gap.NeededByFiles, owner, jar.Name);
+                    gaps.Add(gap);
+                }
+            }
+            Func<List<string>, List<string>, List<object>> by = (names, jars) => names.Select((n, i) => (object)Obj("name", n, "file", jars[i])).ToList();
+            return Obj("ok", true, "to", destName, "from", FolderOwnerName(src),
+                "needs", needs.Select(n => (object)Obj("file", n.Jar.Name, "name", n.Name, "version", n.Version, "off", isOff(n.Jar.Name), "range", n.Range, "inside", n.Inside,
+                    "neededBy", by(n.NeededBy, n.NeededByFiles))).ToList(),
+                "gaps", gaps.Select(g => (object)Obj("id", g.Id, "name", g.Name, "kind", g.Kind, "where", g.Where, "gone", g.Gone, "carriers", g.Carriers, "neededBy", by(g.NeededBy, g.NeededByFiles))).ToList());
         }
 
         // ---------- Check back in ----------

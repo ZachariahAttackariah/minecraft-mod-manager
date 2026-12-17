@@ -914,6 +914,9 @@ namespace MinecraftModManager
                     case "/api/mods/checkout":
                         SendJson(ctx, 200, CheckOutMods(StrList(body, "files"), Str(body, "to")));
                         return;
+                    case "/api/mods/checkout/needs":
+                        SendJson(ctx, 200, CheckOutNeeds(StrList(body, "files"), Str(body, "to")));
+                        return;
                     case "/api/mods/checkin":
                         SendJson(ctx, 200, CheckInMods(StrList(body, "files")));
                         return;

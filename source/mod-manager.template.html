@@ -1549,6 +1549,20 @@ button.mod-name:hover { text-decoration: underline; text-decoration-color: var(-
 .send-list .inst-item[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 .send-list .inst-item .d.send-other { color: var(--warn); white-space: normal; }
 .send-warn { margin: 0; padding: 8px 10px; font-size: 13px; line-height: 1.4; background: color-mix(in srgb, var(--warn) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); border-radius: 4px; }
+/* Check out: the dependencies offered to go along (CheckOutNeeds) */
+.co-needs { display: grid; gap: 2px; max-height: min(46vh, 380px); overflow: auto; padding: 4px; border: 1px solid var(--line); border-radius: 4px; }
+.co-need { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: start; padding: 8px; border-radius: 3px; cursor: pointer; }
+.co-need:hover { background: var(--surface); }
+.co-need.only { grid-template-columns: minmax(0, 1fr); cursor: default; }
+.co-need.only:hover { background: none; }
+.co-need input { width: 16px; height: 16px; margin: 2px 0 0; }
+.co-need .n { font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
+.co-need .v { margin-left: 8px; font: 500 12px/1.2 var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
+.co-need .d { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.co-need .d.warn { color: var(--warn); }
+.co-gaps { margin: 0; padding: 8px 10px 8px 26px; font-size: 13px; line-height: 1.4; background: color-mix(in srgb, var(--warn) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); border-radius: 4px; }
+.co-gaps li + li { margin-top: 4px; }
+@media (pointer: coarse) { .co-need input { width: 20px; height: 20px; margin-top: 0; } }
 .packs-where { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
 .packs-where select { padding: 7px 9px; font: 400 13.5px/1.3 var(--font-body); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; }
 /* The folder on one line, trimmed at the start so its end (instance\minecraft\resourcepacks) shows; the full path is its tooltip. */
@@ -6851,12 +6865,15 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
   // Cut, switch instance and Paste in one step: the other instance is picked from a list and never opened.
   var lastSendTo = null; // the instance picked last time comes up picked again
   // With { checkout: true } it checks them out instead (CheckedOut.cs): a copy goes to the list picked, and the
-  // originals stay here, locked, until they're checked back in.
+  // originals stay here, locked, until they're checked back in. What they require that the list picked doesn't
+  // have is looked up as soon as it's picked (CheckOutNeeds); when some of it is here, Check out asks whether it
+  // goes too before anything happens.
   function sendDialog(rows, opts) {
     var checkout = !!(opts && opts.checkout);
     rows = rows.filter(function (r) { return r.status !== "missing"; });
     if (!rows.length || !connected) return;
     var single = rows.length === 1, move = !checkout, pick = null, deps = null, busy = false;
+    var needsFor = {}, waiting = false; // check out: the list's path -> its CheckOutNeeds answer (a promise; null when it couldn't be read)
     var here = (server && server.prism && server.prism.instanceName) || folderLabel(server && server.modsDir);
     var t = server && server.target;
     // Shared mods go to every instance anyway, and one moved out would come straight back.
@@ -6936,8 +6953,17 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       if (move && heldOut.length) lines.push((heldOut.length === 1 && single ? rows[0].name + " is" : count(heldOut.length, "of these is", "of these are")) + " checked out, so " + (heldOut.length === 1 ? "it" : "they") + " can only be copied.");
       warn.textContent = lines.join(" ");
       warn.hidden = !lines.length;
-      go.textContent = (checkout ? "Check out " : move ? "Move " : "Copy ") + (single ? "" : send.length + " ") + (pick ? "to " + pick.name : "to…");
+      go.textContent = waiting ? "Checking what " + (send.length === 1 ? "it needs…" : "they need…")
+        : (checkout ? "Check out " : move ? "Move " : "Copy ") + (single ? "" : send.length + " ") + (pick ? "to " + pick.name : "to…");
       go.disabled = busy || !pick || !send.length || !connected || (move && heldOut.length > 0);
+      if (checkout && pick && send.length) needsOf(pick); // read ahead, so Check out has the answer straight away
+    }
+
+    function needsOf(it) {
+      if (!needsFor[it.path])
+        needsFor[it.path] = api("POST", "/api/mods/checkout/needs", { files: send.map(function (r) { return r.file; }), to: it.path })
+          .then(function (res) { return res; }, function () { return null; });
+      return needsFor[it.path];
     }
 
     function submit() {
@@ -6947,19 +6973,16 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       draw();
       var to = pick, moving = move;
       if (checkout) {
-        track("Checking out", api("POST", "/api/mods/checkout", { files: send.map(function (r) { return r.file; }), to: to.path })).then(function (res) {
-          lastSendTo = to.path;
-          closeBig();
-          var n = res.checkedOut.length;
-          var one = n === 1 ? send.filter(function (r) { return r.file === res.checkedOut[0]; })[0] : null;
-          toast([n ? "Checked out " + (one ? one.name : count(n, "mod", "mods")) + " to " + res.to + ". Change " + (n === 1 ? "it" : "them") + " there, then Check back in." : "Nothing was checked out."].concat(res.notes || []));
-          inst.data = null;
-          return refresh(true);
-        }, function (e) {
-          busy = false;
-          error.textContent = e.message;
-          error.hidden = false;
-          draw();
+        // What they need that the list doesn't have: when some of it is here, ask first; otherwise straight on,
+        // and anything that can't come along is said afterwards. (Usually read already, when the list was picked.)
+        waiting = true;
+        draw();
+        needsOf(to).then(function (need) {
+          waiting = false;
+          if (!body.isConnected) { busy = false; return; } // closed meanwhile
+          if (pick !== to) { busy = false; draw(); return; } // another list was picked meanwhile
+          if (need && need.needs.length) { busy = false; draw(); askNeeds(need, to); return; }
+          checkOut(to, [], need ? gapLines(need) : []);
         });
         return;
       }
@@ -6981,10 +7004,105 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       });
     }
 
+    // Check out (CheckedOut.cs): those picked, plus the dependencies ticked to go with them. notes: what's needed
+    // but couldn't come along, said with the result.
+    function checkOut(to, extra, notes) {
+      busy = true;
+      var files = send.map(function (r) { return r.file; }).concat(extra);
+      track("Checking out", api("POST", "/api/mods/checkout", { files: files, to: to.path })).then(function (res) {
+        lastSendTo = to.path;
+        closeBig();
+        var n = res.checkedOut.length;
+        var names = res.checkedOut.map(function (f) { return whoName({ file: f }); });
+        toast([n ? "Checked out " + (n <= 3 ? andList(names) : count(n, "mod", "mods")) + " to " + res.to + ". Change " + (n === 1 ? "it" : "them") + " there, then Check back in." : "Nothing was checked out."]
+          .concat(res.notes || [], notes));
+        inst.data = null;
+        return refresh(true);
+      }, function (e) {
+        busy = false;
+        if (!body.isConnected) showPicker(); // the error shows under the list
+        error.textContent = e.message;
+        error.hidden = false;
+        draw();
+      });
+    }
+
+    // The prompt: what they need that the list picked doesn't have, all ticked to go too. One needed mod is a plain
+    // yes or no; with several, any can be unticked.
+    function askNeeds(need, to) {
+      var n = need.needs, picks = {}, several = n.length > 1;
+      var box = h("div", { class: "send-form" });
+      var listEl = h("div", { class: "co-needs", role: several ? "group" : null, "aria-label": "Mods they need" });
+      var answer = function (files) {
+        if (busy || !connected) return;
+        yes.disabled = no.disabled = true;
+        checkOut(to, files, gapLines(need));
+      };
+      var yes = btn("", function () { answer(n.filter(function (x) { return picks[x.file]; }).map(function (x) { return x.file; })); }, "primary");
+      var no = btn(send.length === 1 ? "No, just " + send[0].name : "No, just these " + send.length, function () { answer([]); });
+      var label = function () {
+        var k = n.filter(function (x) { return picks[x.file]; }).length;
+        yes.textContent = !several ? "Yes, with " + whoName(n[0]) : k === n.length ? "Yes, with all " + n.length : "Yes, with " + k + " of " + n.length;
+        yes.disabled = !k || !connected;
+        no.disabled = !connected;
+      };
+      n.forEach(function (x) {
+        picks[x.file] = true;
+        var cb = several ? h("input", { type: "checkbox", checked: true, "aria-label": "Check out " + whoName(x) + " too" }) : null;
+        if (cb) cb.addEventListener("change", function () { picks[x.file] = cb.checked; label(); });
+        listEl.append(h(cb ? "label" : "div", { class: "co-need" + (cb ? "" : " only") }, cb,
+          h("span", { style: "min-width:0" },
+            h("span", { class: "n" }, whoName(x)), x.version ? h("span", { class: "v" }, x.version) : null,
+            several || x.off ? h("span", { class: "d" }, (several ? "Needed by " + andList(x.neededBy.map(whoName)) +
+              (x.inside && x.inside.length ? " for " + andList(x.inside) + ", which " + (x.inside.length === 1 ? "comes" : "come") + " inside it" : "") + ". " : "") +
+              (x.off ? "It's turned off in " + need.from + ", so its copy goes in off too." : "")) : null, // one alone: the lead says who needs it
+            x.range ? h("span", { class: "d warn" }, x.range + ".") : null)));
+      });
+      box.append(listEl);
+      var gaps = gapLines(need);
+      if (gaps.length) box.append(h("ul", { class: "co-gaps" }, gaps.map(function (g) { return h("li", null, g); })));
+      var them = send.length === 1 ? send[0].name : "the others";
+      var inside = !several && n[0].inside && n[0].inside.length ? n[0].inside : null; // what it's needed for comes inside it
+      var lead = (several ? "These are needed, and " + need.to + " doesn't have them. Check them out too? Each goes"
+        : andList(n[0].neededBy.map(whoName)) + (n[0].neededBy.length === 1 ? " needs " : " need ") + (inside ? andList(inside) : whoName(n[0])) + ", which " + need.to + " doesn't have. " +
+          (inside ? "Here " + (inside.length === 1 ? "it comes" : "they come") + " inside " + whoName(n[0]) + ": check that out too? It goes" : "Check it out too? It goes")) +
+        " the same way as " + them + ": a copy to change in " + need.to + ", and the original here stays locked until it's checked back in." + (several ? " Untick any to leave here." : "");
+      label();
+      openBig("Check out what " + (send.length === 1 ? send[0].name + " needs" : "they need") + " too?", lead, box, [btn("Back", showPicker), no, yes]);
+    }
+
+    // What's needed but can't come along (CheckOutNeeds' gaps), as sentences.
+    function gapLines(need) {
+      return (need.gaps || []).map(function (g) {
+        var what = andList(g.neededBy.map(whoName)) + (g.neededBy.length === 1 ? " needs " : " need ") + g.name;
+        switch (g.kind) {
+          case "off-there": return what + ", which is turned off in " + need.to + ". Turn it on there.";
+          case "inside": return what + ", which " + need.from + " only has inside other mods (" + andList(g.carriers || []) + "). Check out the one you want it from.";
+          case "held": return g.gone ? what + ", which is checked out to " + need.to + " already, but its copy isn't there now. Check it back in, then out again."
+            : what + ", which is checked out to " + (g.where || "another mod list") + " already, so it stays out of this.";
+          case "borrowed": return what + ", which is borrowed here from another mod list, so it can't be checked out from here.";
+          case "shared": return what + ", a shared mod: " + need.to + " gets it from the Shared tab once it's ticked there.";
+          default: return what + ", which isn't in " + need.from + " either. Check mods in " + need.to + " can find and add it.";
+        }
+      });
+    }
+    // A mod by its name in this list when it's here ({ file, name } from the server otherwise).
+    function whoName(x) {
+      var key = String(x.file || "").replace(/\.disabled$/i, ""), r = model && model.byKey[key];
+      return r ? r.name : x.name || prettify(key);
+    }
+    function andList(names) {
+      if (names.length > 4) return names.slice(0, 3).join(", ") + " and " + (names.length - 3) + " more";
+      return names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+    }
+
     function titleFor() { return checkout ? "Check out " + (single ? rows[0].name : count(rows.length, "mod", "mods")) + " to another mod list" : (move ? "Move " : "Copy ") + (single ? rows[0].name : count(rows.length, "mod", "mods")) + " to another instance"; }
     var body = h("div", { class: "send-form" }, checkout ? null : seg, list, about, warn, error);
-    openBig(titleFor(), "From " + here + ". Pick where " + (checkout ? (single ? "it's changed." : "they're changed.") : single ? "it goes." : "they go."), body, [btn("Cancel", closeBig), go]);
-    draw();
+    function showPicker() {
+      openBig(titleFor(), "From " + here + ". Pick where " + (checkout ? (single ? "it's changed." : "they're changed.") : single ? "it goes." : "they go."), body, [btn("Cancel", closeBig), go]);
+      draw();
+    }
+    showPicker();
     loadInstances().then(function () {
       draw();
       var first = list.querySelector('[aria-checked="true"]') || list.querySelector(".inst-item:not([disabled])");
