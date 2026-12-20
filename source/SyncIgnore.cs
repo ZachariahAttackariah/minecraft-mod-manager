@@ -124,7 +124,14 @@ namespace MinecraftModManager
             if (a >= 0) { result.RemoveRange(a, (b > a ? b : a) - a + 1); at = a; }
             result.InsertRange(Math.Min(at, result.Count), block);
             if (result.SequenceEqual(lines) || (!exists && block.Count == 0)) return false;
-            File.WriteAllText(file, result.Count > 0 ? string.Join("\n", result) + "\n" : "", new UTF8Encoding(false));
+            // Syncthing marks .stignore hidden, and Windows refuses to replace a hidden file (File.WriteAllText), so
+            // the file is opened as it is and rewritten in place, keeping its attributes.
+            byte[] bytes = new UTF8Encoding(false).GetBytes(result.Count > 0 ? string.Join("\n", result) + "\n" : "");
+            using (var fs = new FileStream(file, FileMode.OpenOrCreate, FileAccess.Write, FileShare.Read))
+            {
+                fs.Write(bytes, 0, bytes.Length);
+                fs.SetLength(bytes.Length);
+            }
             return true;
         }
 

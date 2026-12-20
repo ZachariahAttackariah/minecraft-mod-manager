@@ -4,6 +4,7 @@ What changed in Minecraft Mod Manager, newest first. The app shows this under Se
 and after an update it offers what's new since the last time it was opened.
 
 ## 2026-12-20
+- Fixed: shared mods weren't being kept out of Syncthing. Syncthing marks each folder's .stignore hidden, and Windows refused to replace a hidden file, so every update of the ignore lists failed ("Access to the path ... is denied" in actions.log). The list is now rewritten in place.
 - One tag file with the other launcher. Tags now live in .mod-tags.json, the file and layout the other launcher keeps (keyed by mod id, so tags follow a mod through updates), and the mod manager reads and writes it everywhere. Folders the other launcher had taken over, like Materials, are no longer read-only: Check out, Check back in and tag changes work there again. Entries for mods that aren't in a folder are kept, and tag names with spaces or capitals ("Integrated into Minecities") show as integrated-into-minecities and are written back as they were. A folder with only the older mod-tags.json moves over on its first tag change; the old file is kept as .mod-tags.json.original.
 - A note on several mods at once. Pick the mods, then the note button in the selection bar, or right-click and "Add a note to N…". The note goes on a new line after any note a mod already has (a mod whose note already has that line is left as it is); when some of them have notes, "Replace their notes" swaps those for the new one instead. Undo puts every note back as it was. Works the same from a phone.
 
