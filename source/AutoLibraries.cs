@@ -15,7 +15,7 @@ namespace MinecraftModManager
     {
         static bool TagLibrariesOn()
         {
-            return PrefFlag("tagLibraries", true) && Directory.Exists(modsDir) && !HasLinkedTags(modsDir);
+            return PrefFlag("tagLibraries", true) && Directory.Exists(modsDir);
         }
 
         // Plenty of libraries are filed under another category; their summary gives them away ("An open source

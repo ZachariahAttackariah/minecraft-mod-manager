@@ -10,8 +10,8 @@
 //  - The copies the app put somewhere are remembered by hash. When the collection gets a newer jar,
 //    those copies are swapped for it (staying off if they were off); a copy someone replaced or
 //    updated themselves isn't touched.
-//  - Tags go along: the collection keeps its own mod-tags.json, and a copy gets the same tags in the
-//    folder it lands in (never in a folder whose tags belong to another tool, see LinkedTags.cs).
+//  - Tags go along: the collection keeps its own tag file, and a copy gets the same tags in the folder it
+//    lands in (TagsFile.cs).
 //  - The collection is this computer's own (its data folder), and every shared file's name is kept out of
 //    Syncthing in every folder it syncs (SyncIgnore.cs), so computers never send each other their copies.
 //  - The mod lists leave shared mods out (they're listed in the Shared tab) unless Show shared is ticked.
@@ -222,7 +222,7 @@ namespace MinecraftModManager
                 if (collection.Count == 0) return 0;
                 AlwaysState state = LoadAlwaysState();
                 TagsDoc colTags = null;
-                try { colTags = LoadTagsDoc(Path.Combine(AlwaysDir(), "mod-tags.json")); } catch { }
+                try { colTags = LoadTagsDoc(TagsFileOf(AlwaysDir())); } catch { }
                 int currentChanged = 0;
                 foreach (AlwaysTarget t in AlwaysTargets(state))
                 {
@@ -303,10 +303,9 @@ namespace MinecraftModManager
         // have the tag yet); a swapped-in version keeps the old copy's tags.
         static void TagAlwaysCopy(string dir, string name, string oldName, TagsDoc colTags)
         {
-            if (HasLinkedTags(dir)) return;
             lock (FileLock)
             {
-                string path = Path.Combine(dir, "mod-tags.json");
+                string path = TagsFileOf(dir);
                 TagsDoc doc;
                 try { doc = LoadTagsDoc(path); } catch (UserError) { return; }
                 var tags = new List<string>();
@@ -352,21 +351,7 @@ namespace MinecraftModManager
             if (files.Count == 0) throw new UserError("No mods were selected.");
             var paths = files.Select(f => ResolveModFile(modsDir, f)).ToList();
             TagsDoc tags = null;
-            if (!HasLinkedTags(modsDir)) try { tags = LoadTagsDoc(TagsPath()); } catch (UserError) { }
-            else
-            {
-                try
-                {
-                    string text = LinkedTagsText(modsDir);
-                    if (text != null)
-                    {
-                        string temp = Path.Combine(Path.GetTempPath(), "mmm-linked-tags-" + Guid.NewGuid().ToString("N") + ".json");
-                        File.WriteAllText(temp, text, new UTF8Encoding(false));
-                        try { tags = LoadTagsDoc(temp); } finally { File.Delete(temp); }
-                    }
-                }
-                catch { }
-            }
+            try { tags = LoadTagsDoc(TagsPath()); } catch (UserError) { }
             return AddToAlways(paths, tags);
         }
 
@@ -387,7 +372,7 @@ namespace MinecraftModManager
                 string dir = AlwaysDir();
                 Directory.CreateDirectory(dir);
                 AlwaysState state = LoadAlwaysState();
-                string tagsPath = Path.Combine(dir, "mod-tags.json");
+                string tagsPath = TagsFileOf(dir);
                 TagsDoc colTags = LoadTagsDoc(tagsPath);
                 bool tagsChanged = false;
                 foreach (string path in paths)
@@ -486,16 +471,9 @@ namespace MinecraftModManager
                 foreach (FileInfo f in gone)
                     foreach (Dictionary<string, string> placed in state.Placed.Values)
                         if (!everywhere) placed.Remove(f.Name); // the copies stay, now as the folder's own
+                List<string> goneIds = gone.SelectMany(ModIdsOf).ToList();
                 if (!RecyclePaths(gone.Select(f => f.FullName).ToList())) throw new UserError("Windows couldn't move everything to the Recycle Bin (a file may be in use). Reopen the list to see what's left.");
-                try
-                {
-                    string tagsPath = Path.Combine(AlwaysDir(), "mod-tags.json");
-                    TagsDoc colTags = LoadTagsDoc(tagsPath);
-                    int before = colTags.Mods.Count;
-                    foreach (FileInfo f in gone) foreach (string k in colTags.Mods.Keys.Where(k => string.Equals(k, f.Name, StringComparison.OrdinalIgnoreCase)).ToList()) colTags.Mods.Remove(k);
-                    if (colTags.Mods.Count != before) SaveTagsDoc(tagsPath, colTags);
-                }
-                catch (UserError) { }
+                RemoveTagEntries(AlwaysDir(), gone.Select(f => f.Name).ToList(), goneIds);
                 TryUpdateSharedSyncIgnore(); // their names come off Syncthing's ignore lists
                 SaveAlwaysState(state);
                 Log("Always    " + string.Join(", ", gone.Select(f => f.Name)) + " taken off the list" + (everywhere ? ", with the copies it added" : "; the copies stay where they are"));
@@ -527,7 +505,7 @@ namespace MinecraftModManager
         {
             List<FileInfo> collection = AlwaysJars();
             TagsDoc colTags = null;
-            try { colTags = LoadTagsDoc(Path.Combine(AlwaysDir(), "mod-tags.json")); } catch { }
+            try { colTags = LoadTagsDoc(TagsFileOf(AlwaysDir())); } catch { }
             var mods = collection.Select(f =>
             {
                 JarMeta meta = GetJarMeta(f);
@@ -546,7 +524,7 @@ namespace MinecraftModManager
                 if (!state.Placed.TryGetValue(AlwaysKey(t.Dir), out placed)) placed = new Dictionary<string, string>();
                 AlwaysStatus s = StatusOf(t, collection, placed);
                 return (object)Obj("path", t.Dir, "name", t.Name, "prism", t.Prism, "on", t.On, "minecraft", t.Minecraft, "loader", t.Loader == null ? null : LoaderName(t.Loader),
-                    "guessed", t.Guessed, "current", SamePath(t.Dir, modsDir), "running", t.GameDir != null && GameRunning(t.GameDir), "linkedTags", HasLinkedTags(t.Dir),
+                    "guessed", t.Guessed, "current", SamePath(t.Dir, modsDir), "running", t.GameDir != null && GameRunning(t.GameDir),
                     "present", s.Present, "missing", s.Missing, "stale", s.Stale, "misfits", s.Misfits);
             }).ToList();
             return Obj("ok", true, "kind", "mods", "path", AlwaysDir(), "items", mods, "targets", targets, "syncIgnored", SyncIgnoredFolders());

@@ -8,13 +8,13 @@
 //  - Check back in (on the original or on the copy): when the copy was changed (updated, switched), it replaces
 //    the original, which goes to the Recycle Bin; the original keeps its on/off state and tags. Then the copy
 //    leaves the other list (to the Recycle Bin) and the lock comes off.
-//  - Where each mod went is kept in both folders' mod-tags.json: "checkouts" in the original's folder (by jar
+//  - Where each mod went is kept in both folders' tag files (.mod-tags.json): "checkouts" in the original's folder (by jar
 //    name) and "checkedOutFrom" in the other (by mod id, so it still matches after the copy is updated). Folders
 //    inside a Prism instance are kept by instance and path within it as well, so another computer that syncs
 //    the folders finds them under its own user folder.
 //  - The copy gets the "borrowed" tag, checked-out's partner. Neither is ticked or unticked by hand: they come
-//    and go with these two, and neither can be renamed or deleted. Folders whose tags belong to another tool (LinkedTags.cs) can't check out or take check-outs, but
-//    a "Checked out" tag there still locks a mod.
+//    and go with these two, and neither can be renamed or deleted. The records live in each folder's
+//    .mod-tags.json, the tag file another launcher shares (TagsFile.cs).
 //  - Dependencies (CheckOutNeeds): before checking out, the page asks for what the mods require (from their jars'
 //    own metadata, and what those require in turn) that the other list doesn't have. The jars here that provide
 //    them are offered to check out along with them; the page asks, then checks them all out in one go.
@@ -65,7 +65,7 @@ namespace MinecraftModManager
 
         // ---------- Where things went ----------
 
-        // A record object kept in mod-tags.json beside the tags (created when asked).
+        // A record object kept in the tag file beside the tags (created when asked).
         static Dictionary<string, object> ExtraObj(TagsDoc doc, string key, bool create)
         {
             int i = doc.Extra.FindIndex(e => e.Key == key);
@@ -156,8 +156,6 @@ namespace MinecraftModManager
             InstanceInfo target;
             string destName;
             string src = modsDir, dest = CheckOutTarget(to, out target, out destName);
-            if (HasLinkedTags(src)) throw new UserError("This folder's tags come from another launcher's tag file, so nothing here can be checked out (the lock couldn't be written).");
-            if (HasLinkedTags(dest)) throw new UserError(destName + "'s tags come from another launcher's tag file, so nothing can be checked out to it.");
 
             var notes = new List<string>();
             HashSet<string> held = CheckedOutIn(src);
@@ -187,7 +185,7 @@ namespace MinecraftModManager
                 string at = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
                 lock (FileLock)
                 {
-                    string sp = Path.Combine(src, "mod-tags.json"), dp = Path.Combine(dest, "mod-tags.json");
+                    string sp = TagsFileOf(src), dp = TagsFileOf(dest);
                     TagsDoc sd = LoadTagsDoc(sp), dd = LoadTagsDoc(dp);
                     int def = sd.Tags.FindIndex(t => t.Key == CheckedOutTag);
                     if (def >= 0) sd.Tags[def] = new KeyValuePair<string, string>(CheckedOutTag, CheckedOutDescription);
@@ -437,9 +435,8 @@ namespace MinecraftModManager
             string here = modsDir;
             var jar = new FileInfo(ResolveModFile(here, file));
             string key = BaseJarName(jar.Name);
-            if (HasLinkedTags(here)) throw new UserError(key + ": this folder's tags come from another launcher's tag file, so it can't be checked in from here.");
             TagsDoc hereDoc;
-            lock (FileLock) hereDoc = LoadTagsDoc(Path.Combine(here, "mod-tags.json"));
+            lock (FileLock) hereDoc = LoadTagsDoc(TagsFileOf(here));
             if (IsCheckedOut(here, jar.Name))
             {
                 Dictionary<string, object> outs = ExtraObj(hereDoc, "checkouts", false);
@@ -459,7 +456,7 @@ namespace MinecraftModManager
                 // Marked borrowed, but with no note of where from: it just stops being borrowed.
                 lock (FileLock)
                 {
-                    string hp = Path.Combine(here, "mod-tags.json");
+                    string hp = TagsFileOf(here);
                     TagsDoc hd = LoadTagsDoc(hp);
                     foreach (KeyValuePair<string, List<string>> kv in hd.Mods)
                         if (string.Equals(BaseJarName(kv.Key), key, StringComparison.OrdinalIgnoreCase)) kv.Value.Remove(BorrowedTag);
@@ -513,15 +510,16 @@ namespace MinecraftModManager
                     notes.Add(srcName == null ? key + " wasn't in " + srcLabel + " any more, so the copy from " + destLabel + " went back in as " + workKey + "."
                         : srcLabel + " has " + workKey + " now (the changed copy from " + destLabel + "); the old " + srcName + " is in the Recycle Bin.");
                 }
+                List<string> workIds = ModIdsOf(work);
                 if (!RecyclePaths(new[] { work.FullName })) notes.Add("Windows couldn't move the copy in " + destLabel + " to the Recycle Bin (it may be in use), so delete " + work.Name + " there.");
-                else RemoveTagEntries(dest, new List<string> { workKey });
+                else RemoveTagEntries(dest, new List<string> { workKey }, workIds);
             }
             else if (dest != null) notes.Add(key + "'s copy in " + destLabel + " is gone, so the original stays as it was.");
 
             // The lock comes off, and both notes of where it went.
             lock (FileLock)
             {
-                string sp = Path.Combine(src, "mod-tags.json");
+                string sp = TagsFileOf(src);
                 TagsDoc sd = LoadTagsDoc(sp);
                 foreach (KeyValuePair<string, List<string>> kv in sd.Mods)
                     if (string.Equals(BaseJarName(kv.Key), key, StringComparison.OrdinalIgnoreCase) || string.Equals(BaseJarName(kv.Key), finalKey, StringComparison.OrdinalIgnoreCase))
@@ -533,9 +531,9 @@ namespace MinecraftModManager
                 foreach (string k in new[] { KeyIn(outs, key), KeyIn(outs, finalKey) }.Where(k => k != null).Distinct()) outs.Remove(k);
                 DropEmptyExtra(sd, "checkouts");
                 SaveTagsDoc(sp, sd);
-                if (dest != null && !HasLinkedTags(dest))
+                if (dest != null)
                 {
-                    string dp = Path.Combine(dest, "mod-tags.json");
+                    string dp = TagsFileOf(dest);
                     TagsDoc dd = LoadTagsDoc(dp);
                     Dictionary<string, object> froms = ExtraObj(dd, "checkedOutFrom", false);
                     if (froms != null)

@@ -134,9 +134,10 @@ namespace MinecraftModManager
                 if (moved.Count == 0) return;
             }
             var paths = moved.Select(n => Path.Combine(c.Dir, n)).ToList();
+            List<string> ids = c.Kind == "mods" ? paths.SelectMany(p => ModIdsOf(new FileInfo(p))).ToList() : null;
             if (c.Kind == "shaderpacks") paths.AddRange(moved.Select(n => Path.Combine(c.Dir, n + ".txt")).Where(File.Exists));
             if (!RecyclePaths(paths)) notes.Add("The copies are in, but Windows couldn't move every original in " + c.From + " to the Recycle Bin (a file may be in use).");
-            else if (c.Kind == "mods") RemoveTagEntries(c.Dir, moved.Select(BaseJarName).ToList());
+            else if (c.Kind == "mods") RemoveTagEntries(c.Dir, moved.Select(BaseJarName).ToList(), ids);
         }
 
         // Move to / Copy to: mods from the instance open now straight into another one (a Prism instance or a
@@ -226,35 +227,28 @@ namespace MinecraftModManager
             }
         }
 
-        // A folder's tags, its own mod-tags.json or the one another tool keeps for it (LinkedTags.cs).
+        // A folder's tags (TagsFile.cs), or null when its tag file can't be read.
         static TagsDoc TagsDocOf(string dir)
         {
-            try
-            {
-                if (!HasLinkedTags(dir)) return LoadTagsDoc(Path.Combine(dir, "mod-tags.json"));
-                string text = LinkedTagsText(dir);
-                if (text == null) return null;
-                string temp = Path.Combine(Path.GetTempPath(), "mmm-linked-tags-" + Guid.NewGuid().ToString("N") + ".json");
-                File.WriteAllText(temp, text, new UTF8Encoding(false));
-                try { return LoadTagsDoc(temp); } finally { File.Delete(temp); }
-            }
+            try { lock (FileLock) return LoadTagsDoc(TagsFileOf(dir)); }
             catch { return null; }
         }
 
-        // A moved mod's tags leave the folder it left (never in tags another tool keeps).
-        static void RemoveTagEntries(string dir, List<string> names)
+        // A moved mod's tags leave the folder it left. ids: the mod ids its jar had (read before it left), for an
+        // entry kept by mod id, which no jar there matches now (TagsFile.cs).
+        static void RemoveTagEntries(string dir, List<string> names, List<string> ids)
         {
-            if (HasLinkedTags(dir)) return;
             lock (FileLock)
             {
                 try
                 {
-                    string path = Path.Combine(dir, "mod-tags.json");
+                    string path = TagsFileOf(dir);
                     if (!File.Exists(path)) return;
                     TagsDoc doc = LoadTagsDoc(path);
                     int before = doc.Mods.Count;
                     foreach (string n in names) foreach (string k in doc.Mods.Keys.Where(k => string.Equals(k, n, StringComparison.OrdinalIgnoreCase)).ToList()) doc.Mods.Remove(k);
-                    if (doc.Mods.Count != before) SaveTagsDoc(path, doc);
+                    int gone = doc.Unmatched.RemoveAll(u => ids != null && ids.Contains(u.Key, StringComparer.OrdinalIgnoreCase));
+                    if (doc.Mods.Count != before || gone > 0) SaveTagsDoc(path, doc);
                 }
                 catch (UserError) { }
             }

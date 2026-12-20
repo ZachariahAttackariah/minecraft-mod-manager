@@ -21,17 +21,15 @@ namespace MinecraftModManager
             public List<string> Tags = new List<string>();
         }
 
-        // Each folder's tags in our format: its mod-tags.json, or another tool's .mod-tags.json translated (LinkedTags.cs).
+        // Each folder's tags by jar name (TagsFile.cs).
         static Dictionary<string, List<string>> FolderTags(string dir)
         {
             var tags = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
             try
             {
-                string text = HasLinkedTags(dir) ? LinkedTagsText(dir)
-                    : File.Exists(Path.Combine(dir, "mod-tags.json")) ? File.ReadAllText(Path.Combine(dir, "mod-tags.json"), Encoding.UTF8) : null;
-                if (text == null) return tags;
-                Dictionary<string, object> mods = D(Get(new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.DeserializeObject(text) as Dictionary<string, object>, "mods"));
-                if (mods != null) foreach (KeyValuePair<string, object> m in mods) tags[m.Key] = A(m.Value).OfType<string>().ToList();
+                TagsDoc doc;
+                lock (FileLock) doc = LoadTagsDoc(TagsFileOf(dir));
+                foreach (KeyValuePair<string, List<string>> m in doc.Mods) tags[m.Key] = new List<string>(m.Value);
             }
             catch { }
             return tags;

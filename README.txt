@@ -137,15 +137,19 @@ Mods page
   A jar added or changed in the last three days shows "new". On the Libraries page, a library no mod
   that's on requires shows "not needed" (it may still be used optionally, so check before removing it).
   Right-click > Show in folder opens Explorer with the jar selected.
-  "Not in folder" lists mods that still have tags in mod-tags.json but whose jar is gone (deleting keeps
+  "Not in folder" lists mods that still have tags in .mod-tags.json but whose jar is gone (deleting keeps
   tags, in case the jar comes back). "Forget these" there, or Forget in the right-click menu, removes
   those leftover entries (with Undo); it never touches a jar that's in the folder.
   A turned-off mod shows OFF on its icon, and an available update is the green arrow among the row's
   actions, so neither makes the row taller. Every tag gets its own colour.
-  Tags from another tool: if the folder has a .mod-tags.json keyed by mod id (another launcher's tag
-  file), the list shows its tags, matched to jars by mod id, with tag names made valid ("To Do" shows as
-  to-do). It updates as soon as that file changes. Nothing is written in such a folder (the other tool
-  merges any mod-tags.json it finds into its own), so tags there are edited in that launcher only.
+  One tag file, shared with the other launcher: .mod-tags.json, keyed by mod id (by jar name for a jar
+  without an id, or one sharing its id with another jar there). Each jar finds its entry by name or by
+  any mod id it declares, so tags follow a mod through updates. Entries for mods that aren't in the
+  folder are kept as they are (only ones kept by jar name show under "Not in folder"). A tag name with
+  spaces or capitals ("To Do") shows as to-do and is written back as it was. The list updates as soon as
+  the other launcher saves the file. A folder with only the older mod-tags.json (keyed by jar name)
+  moves over on its first tag change: .mod-tags.json is written by mod id, and the old file is kept as
+  .mod-tags.json.original.
 
 Tabs
   The title bar starts with the manager (the small tab with the app's icon), then a Modrinth and a
@@ -539,8 +543,8 @@ Manage tags (the Manage button above the tags, right of the list)
   Careful: with many mods selected, clicking a half-filled tag in the right-click menu adds it to ALL of
   them, and clicking again removes it from all of them.
 
-Tags live in mod-tags.json in the mods folder, matched by jar filename. Every tag change keeps the
-previous version as mod-tags.json.bak. Every change to files is written to actions.log in this folder.
+Tags live in .mod-tags.json in the mods folder, keyed by mod id. Every tag change keeps the previous
+version as .mod-tags.json.bak. Every change to files is written to actions.log in this folder.
 
 Good to know
   - Instances and Play run through Prism Launcher, which needs to be installed.
@@ -585,7 +589,7 @@ Files
   source\Loose.cs                         Matching jars by mod id and name when no file matches exactly.
   source\Sides.cs                         Detecting client / server / both.
   source\Duplicates.cs                    Finding duplicate jars.
-  source\LinkedTags.cs                    Showing another tool's .mod-tags.json, read-only.
+  source\TagsFile.cs                      The tag file shared with the other launcher (.mod-tags.json).
   source\Snapshots.cs                     Snapshots and finding a problem mod.
   source\Cleanup.cs                       Disk cleanup.
   source\mod-manager.template.html        The page.

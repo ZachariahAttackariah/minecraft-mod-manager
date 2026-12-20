@@ -186,7 +186,7 @@ namespace MinecraftModManager
 
         static TagsDoc GameTags()
         {
-            try { return LoadTagsDoc(Path.Combine(modsDir, "mod-tags.json")); }
+            try { return LoadTagsDoc(TagsFileOf(modsDir)); }
             catch (UserError) { return null; }
         }
 

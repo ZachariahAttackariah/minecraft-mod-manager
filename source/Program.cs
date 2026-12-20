@@ -9,7 +9,7 @@
 //   disable  X.jar          -> X.jar.disabled   (the launcher's naming)
 //   enable   X.jar.disabled -> X.jar
 //   delete   moves the jar to the Windows Recycle Bin
-//   tags     adds / removes tags in the folder's mod-tags.json (previous copy kept as .bak)
+//   tags     adds / removes tags in the folder's .mod-tags.json (previous copy kept as .bak)
 // Only this PC can reach the server, and every API call must carry the random
 // token embedded in the page it served. Every change is appended to actions.log.
 // Phones and other computers on the home network or a private VPN can be let in through a
@@ -1112,7 +1112,6 @@ namespace MinecraftModManager
             bool exists = Directory.Exists(dir);
             var files = new List<object>();
             string tagsText = null;
-            bool tagsLinked = false;
             if (exists)
             {
                 var jars = new DirectoryInfo(dir).GetFiles()
@@ -1141,16 +1140,10 @@ namespace MinecraftModManager
                         "modId", info[0], "displayName", info[1], "logo", main != null && main.Logo != null, "requiredBy", needers, "description", JarDescription(main),
                         "version", main != null && main.Version != null && !main.Version.Contains("${") ? main.Version : null));
                 }
-                string tagsPath = Path.Combine(dir, "mod-tags.json");
-                if (HasLinkedTags(dir))
-                {
-                    try { tagsText = LinkedTagsText(dir); } catch { tagsText = null; }
-                    tagsLinked = true;
-                }
-                else if (File.Exists(tagsPath)) tagsText = File.ReadAllText(tagsPath, Encoding.UTF8);
+                try { tagsText = TagsTextFor(dir); } catch (Exception) { tagsText = null; } // (TagsFile.cs)
             }
             string[] prism = PrismInstanceFor(dir);
-            return Obj("modsDir", dir, "folderExists", exists, "files", files, "tagsText", tagsText, "tagsLinked", tagsLinked, "curseforge", CfReady, "prefs", PrefsCopy(), "extras", ExtrasFor(dir), "lastCrash", exists ? LastCrashInfo() : null, "background", BackgroundInfo(), "target", TargetObj(),
+            return Obj("modsDir", dir, "folderExists", exists, "files", files, "tagsText", tagsText, "curseforge", CfReady, "prefs", PrefsCopy(), "extras", ExtrasFor(dir), "lastCrash", exists ? LastCrashInfo() : null, "background", BackgroundInfo(), "target", TargetObj(),
                 "paths", Obj("server", serverDir, "data", dataDir, "app", AppDir.TrimEnd('\\')),
                 "prism", Obj("installed", FindPrism() != null, "instanceId", prism == null ? null : prism[0], "instanceName", prism == null ? null : prism[1]),
                 "server", Obj("configured", serverDir != null, "state", serverState, "players", PlayerCount()),
@@ -1942,17 +1935,16 @@ namespace MinecraftModManager
             return newFile;
         }
 
-        // Drops mod-tags.json entries for jars that aren't in the folder any more (deleted or replaced by
+        // Drops tag file entries for jars that aren't in the folder any more (deleted or replaced by
         // hand). An entry whose jar is there, on or off, is never touched. Returns the entries removed,
         // with their tags, so the page can offer Undo.
         static Dictionary<string, object> ForgetTagEntries(List<string> keys)
         {
             if (keys.Count == 0) throw new UserError("No mods were chosen.");
-            RequireOwnTags(modsDir);
             lock (FileLock)
             {
-                string dir = modsDir, path = Path.Combine(dir, "mod-tags.json");
-                if (!File.Exists(path)) throw new UserError("This folder has no mod-tags.json.");
+                string dir = modsDir, path = TagsFileOf(dir);
+                if (!File.Exists(path)) throw new UserError("This folder has no tag file.");
                 TagsDoc doc = LoadTagsDoc(path);
                 var removed = new List<object>();
                 foreach (string k in keys)
@@ -1978,7 +1970,7 @@ namespace MinecraftModManager
             if (string.Equals(oldKey, newKey, StringComparison.OrdinalIgnoreCase)) return;
             lock (FileLock)
             {
-                string path = Path.Combine(modsDir, "mod-tags.json");
+                string path = TagsPath();
                 if (!File.Exists(path)) return;
                 TagsDoc doc = LoadTagsDoc(path);
                 string existing = doc.Mods.Keys.FirstOrDefault(k => string.Equals(k, oldKey, StringComparison.OrdinalIgnoreCase));
@@ -1990,9 +1982,9 @@ namespace MinecraftModManager
             }
         }
 
-        // ---------- Tags (mod-tags.json) ----------
+        // ---------- Tags (.mod-tags.json, see TagsFile.cs) ----------
 
-        const string DefaultDescription = "Tags for the mods in this folder. Keys under \"mods\" are exact jar filenames. A mod with both tags must be installed on both sides.";
+        const string DefaultDescription = "Tags for the mods in this folder. Keys under \"mods\" are mod ids, or jar filenames for jars without an id of their own. A mod with both tags must be installed on both sides.";
         static readonly Regex TagName = new Regex("^[a-z0-9][a-z0-9_-]{0,31}$");
 
         sealed class TagsDoc
@@ -2001,15 +1993,20 @@ namespace MinecraftModManager
             public readonly List<KeyValuePair<string, string>> Tags = new List<KeyValuePair<string, string>>();
             public readonly Dictionary<string, List<string>> Mods = new Dictionary<string, List<string>>();
             public readonly List<KeyValuePair<string, object>> Extra = new List<KeyValuePair<string, object>>();
+            // How the file itself has it (TagsFile.cs): the key each jar's entry was read by, entries for mods that
+            // aren't here, and tag names that aren't plain (by the plain spelling shown).
+            public readonly Dictionary<string, string> DiskKey = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            public readonly List<KeyValuePair<string, List<string>>> Unmatched = new List<KeyValuePair<string, List<string>>>();
+            public readonly Dictionary<string, string> Alias = new Dictionary<string, string>();
+            public bool Legacy; // read from an older mod-tags.json: every entry is rewritten by mod id
         }
 
         // Adds and removes tags on the given jars (keys are .jar names; ".disabled" is ignored).
-        // Rewrites mod-tags.json in its usual one-mod-per-line layout, keeping the previous file as mod-tags.json.bak.
+        // Rewrites the tag file (TagsFile.cs), keeping the previous one as .mod-tags.json.bak.
         static int UpdateTags(List<string> keys, List<string> add, List<string> remove)
         {
             if (keys.Count == 0) throw new UserError("No mods were selected.");
             if (add.Count == 0 && remove.Count == 0) throw new UserError("No tag changes were sent.");
-            RequireOwnTags(modsDir);
             foreach (string tag in add.Concat(remove))
             {
                 if (!TagName.IsMatch(tag))
@@ -2021,7 +2018,7 @@ namespace MinecraftModManager
 
             lock (FileLock)
             {
-                string path = Path.Combine(modsDir, "mod-tags.json");
+                string path = TagsPath();
                 TagsDoc doc = LoadTagsDoc(path);
                 var order = doc.Tags.Select(t => t.Key).ToList();
                 foreach (string tag in add)
@@ -2065,14 +2062,12 @@ namespace MinecraftModManager
             }
         }
 
-        // ---- Managing the tags themselves (the "tags" list in mod-tags.json) ----
+        // ---- Managing the tags themselves (the "tags" list in the tag file) ----
         // client and server are the side tags the app's side filter and C/S boxes rely on:
         // their description can change, but they can't be renamed or deleted.
         // checked-out (CheckedOut.cs) is offered in every folder and can't be renamed or deleted either.
 
         static readonly string[] SideTags = { "client", "server" };
-
-        static string TagsPath() { return Path.Combine(modsDir, "mod-tags.json"); }
 
         static string CleanDescription(string description)
         {
@@ -2088,7 +2083,6 @@ namespace MinecraftModManager
 
         static Dictionary<string, object> CreateTag(string name, string description)
         {
-            RequireOwnTags(modsDir);
             CheckTagName(name);
             lock (FileLock)
             {
@@ -2107,7 +2101,6 @@ namespace MinecraftModManager
         static Dictionary<string, object> EditTag(string name, string newName, string description)
         {
             if (string.IsNullOrEmpty(name)) throw new UserError("No tag was chosen.");
-            RequireOwnTags(modsDir);
             newName = string.IsNullOrWhiteSpace(newName) ? name : newName.Trim();
             lock (FileLock)
             {
@@ -2149,7 +2142,6 @@ namespace MinecraftModManager
         static Dictionary<string, object> DeleteTag(string name)
         {
             if (string.IsNullOrEmpty(name)) throw new UserError("No tag was chosen.");
-            RequireOwnTags(modsDir);
             if (SideTags.Contains(name)) throw new UserError(name + " is a side tag the app relies on, so it can't be deleted.");
             if (IsCheckoutTag(name)) throw new UserError(name + " is a tag the app relies on (it comes and goes with Check out and Check back in), so it can't be deleted. Check the mods back in instead.");
             lock (FileLock)
@@ -2191,7 +2183,8 @@ namespace MinecraftModManager
             {
                 root = null;
             }
-            if (root == null) throw new UserError("mod-tags.json isn't valid JSON, so tags can't be changed. Fix the file (or remove it) and try again.");
+            string fileName = Path.GetFileName(path);
+            if (root == null) throw new UserError(fileName + " isn't valid JSON, so tags can't be changed. Fix the file (or remove it) and try again.");
 
             foreach (KeyValuePair<string, object> entry in root)
             {
@@ -2217,39 +2210,15 @@ namespace MinecraftModManager
                 }
                 else if (entry.Key == "description" || entry.Key == "tags" || entry.Key == "mods")
                 {
-                    throw new UserError("mod-tags.json has an unexpected \"" + entry.Key + "\" value, so tags can't be changed. Fix the file and try again.");
+                    throw new UserError(fileName + " has an unexpected \"" + entry.Key + "\" value, so tags can't be changed. Fix the file and try again.");
                 }
                 else
                 {
                     doc.Extra.Add(entry);
                 }
             }
+            TagsFromDisk(doc, Path.GetDirectoryName(path), string.Equals(fileName, OldTagsFileName, StringComparison.OrdinalIgnoreCase)); // (TagsFile.cs)
             return doc;
-        }
-
-        static void SaveTagsDoc(string path, TagsDoc doc)
-        {
-            // Never in a folder whose tags belong to another tool (LinkedTags.cs): it would merge the file into its own.
-            if (HasLinkedTags(Path.GetDirectoryName(path))) return;
-            string text = TagsDocText(doc);
-            string temp = path + ".tmp";
-            File.WriteAllText(temp, text, new UTF8Encoding(false));
-            if (!File.Exists(path))
-            {
-                File.Move(temp, path);
-                return;
-            }
-            try
-            {
-                File.Replace(temp, path, path + ".bak");
-            }
-            catch (IOException)
-            {
-                // Some setups (antivirus, synced folders) refuse File.Replace; fall back to copy-then-overwrite.
-                File.Copy(path, path + ".bak", true);
-                File.Copy(temp, path, true);
-                File.Delete(temp);
-            }
         }
 
         static string TagsDocText(TagsDoc doc)

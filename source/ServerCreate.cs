@@ -307,7 +307,7 @@ namespace MinecraftModManager
             // Mods: every enabled jar tagged "server". Without tags nothing tells server mods from client ones, so all are copied.
             string mods = instance.Mods;
             TagsDoc tags = null;
-            try { tags = LoadTagsDoc(Path.Combine(mods, "mod-tags.json")); } catch (UserError) { }
+            try { tags = LoadTagsDoc(TagsFileOf(mods)); } catch (UserError) { }
             bool haveTags = tags != null && tags.Mods.Count > 0;
             int copied = 0, skippedClient = 0, untagged = 0;
             foreach (FileInfo jar in new DirectoryInfo(mods).GetFiles("*.jar"))

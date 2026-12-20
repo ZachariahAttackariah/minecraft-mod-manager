@@ -46,7 +46,7 @@ namespace MinecraftModManager
                     Directory.CreateDirectory(dataDir);
                     File.WriteAllText(SeenJarsPath(), new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(all), new UTF8Encoding(false));
                 }
-                if (fresh.Count == 0 || !PrefFlag("tagSides", true) || HasLinkedTags(dir)) return;
+                if (fresh.Count == 0 || !PrefFlag("tagSides", true)) return;
                 ThreadPool.QueueUserWorkItem(delegate { TagSidesOfNewJars(dir, fresh); });
             }
             catch (Exception ex) { Log("Sides     couldn't note new jars: " + ex.Message); }
@@ -59,7 +59,7 @@ namespace MinecraftModManager
             try
             {
                 if (!SamePath(dir, modsDir)) return; // the folder was switched meanwhile
-                TagsDoc tags = LoadTagsDoc(Path.Combine(dir, "mod-tags.json"));
+                TagsDoc tags = LoadTagsDoc(TagsFileOf(dir));
                 Func<string, List<string>> tagsOf = key =>
                 {
                     string k = tags.Mods.Keys.FirstOrDefault(x => string.Equals(x, key, StringComparison.OrdinalIgnoreCase));
@@ -102,7 +102,7 @@ namespace MinecraftModManager
                         if (!providers.TryGetValue(m.Id, out list)) providers[m.Id] = list = new List<FileInfo>();
                         list.Add(f);
                     }
-                tags = LoadTagsDoc(Path.Combine(dir, "mod-tags.json"));
+                tags = LoadTagsDoc(TagsFileOf(dir));
                 foreach (string key in fresh)
                 {
                     FileInfo jar = jars.FirstOrDefault(f => string.Equals(NormalizeKey(f.Name), key, StringComparison.OrdinalIgnoreCase));
@@ -129,7 +129,7 @@ namespace MinecraftModManager
                             {
                                 UpdateTags(new List<string> { libKey }, add, new List<string>());
                                 done.Add(libKey + " +" + string.Join("+", add) + " (needed by " + key + ")");
-                                tags = LoadTagsDoc(Path.Combine(dir, "mod-tags.json"));
+                                tags = LoadTagsDoc(TagsFileOf(dir));
                             }
                             catch (UserError ex) { Log("Sides     couldn't tag " + libKey + ": " + ex.Message); }
                         }

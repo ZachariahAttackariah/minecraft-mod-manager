@@ -2215,7 +2215,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
   <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-body">
     <h2 id="dlg-title">Delete this mod?</h2>
     <ul class="dlg-files" id="dlg-files"></ul>
-    <p id="dlg-body">The jar moves to the Recycle Bin, so you can restore it from there. Its tags stay in mod-tags.json.</p>
+    <p id="dlg-body">The jar moves to the Recycle Bin, so you can restore it from there. Its tags stay in .mod-tags.json.</p>
     <div class="actions">
       <button class="btn" type="button" id="dlg-extra" hidden></button>
       <button class="btn" type="button" id="dlg-cancel">Cancel</button>
@@ -2255,7 +2255,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
   <aside class="drawer modal" role="dialog" aria-modal="true" aria-labelledby="tags-title">
     <header class="drawer-head">
       <h2 id="tags-title">Manage tags</h2>
-      <span class="hint">Tags are saved in mod-tags.json in this mods folder. Every change keeps the previous file as mod-tags.json.bak.</span>
+      <span class="hint">Tags are saved in .mod-tags.json in this mods folder, the file the other launcher uses too. Every change keeps the previous file as .mod-tags.json.bak.</span>
       <button class="drawer-close" type="button" id="tags-close" aria-label="Close"><span data-icon="clear"></span></button>
     </header>
     <form class="tag-new" id="tag-new-form">
@@ -2610,15 +2610,13 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     if (s.tagsText) {
       try {
         doc = JSON.parse(String(s.tagsText).replace(/^﻿/, ""));
-        if (!isValidDoc(doc)) { tagsProblem = "mod-tags.json in this folder doesn't have a \"mods\" object of jar names and tag lists, so tags are hidden."; doc = null; }
+        if (!isValidDoc(doc)) { tagsProblem = ".mod-tags.json in this folder doesn't have a \"mods\" object of jar names and tag lists, so tags are hidden."; doc = null; }
       } catch (e) {
-        tagsProblem = "mod-tags.json in this folder isn't valid JSON (" + e.message + "), so tags are hidden.";
+        tagsProblem = ".mod-tags.json in this folder isn't valid JSON (" + e.message + "), so tags are hidden.";
       }
-    } else if (s.folderExists && !s.tagsLinked) {
-      tagsProblem = "This folder has no mod-tags.json yet. Right-click a mod and add a tag to create it.";
+    } else if (s.folderExists) {
+      tagsProblem = "This folder has no .mod-tags.json yet. Right-click a mod and add a tag to create it.";
     }
-    // Tags read live from another launcher's .mod-tags.json: shown, but changed only in that launcher.
-    if (s.tagsLinked && !tagsProblem) tagsProblem = "These tags come from .mod-tags.json, another launcher's tag file. They update as it changes, and can only be edited in that launcher.";
     var defs = doc && doc.tags && typeof doc.tags === "object" && !Array.isArray(doc.tags) ? doc.tags : {};
     var entries = doc ? doc.mods : {};
     var order = Object.keys(defs);
@@ -2678,7 +2676,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     present.forEach(function (r) { byStatus[r.status]++; });
     var byKey = {};
     rows.forEach(function (r) { byKey[r.key] = r; });
-    var built = { rows: rows, present: present, byKey: byKey, order: order, defs: defs, counts: counts, byStatus: byStatus, linked: !!s.tagsLinked,
+    var built = { rows: rows, present: present, byKey: byKey, order: order, defs: defs, counts: counts, byStatus: byStatus,
       topics: order.filter(function (t) { return SIDE_TAGS.indexOf(t) < 0; }), colorTopics: colorTopics, tagsProblem: tagsProblem,
       defsSig: JSON.stringify(defs) + "|" + order.join(",") };
     applyScan(built);
@@ -3038,8 +3036,8 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
   function checkoutTargets(rows) {
     var present = rows.filter(function (r) { return r.status !== "missing"; });
     return {
-      out: model && model.linked ? [] : present.filter(function (r) { return !isCheckedOut(r) && !isCheckoutCopy(r) && !isAlways(r); }),
-      back: model && model.linked ? [] : present.filter(function (r) { return isCheckedOut(r) || isCheckoutCopy(r); })
+      out: present.filter(function (r) { return !isCheckedOut(r) && !isCheckoutCopy(r) && !isAlways(r); }),
+      back: present.filter(function (r) { return isCheckedOut(r) || isCheckoutCopy(r); })
     };
   }
   function checkIn(rows) {
@@ -3253,7 +3251,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     if (key === "client") return model.defs.client || "Client only";
     if (key === "server") return model.defs.server || "Server only";
     if (key === "both") return "Needed on both the client and the server.";
-    return "No client or server tag, often because the jar isn't in mod-tags.json yet.";
+    return "No client or server tag, often because the jar isn't in .mod-tags.json yet.";
   }
 
   function renderToolbar(n) {
@@ -3354,8 +3352,8 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
         ? h("span", { class: "mod-name" }, r.name)
         : h("button", { type: "button", class: "mod-name", "data-action": "details", title: "Details, versions and changelogs" }, r.name);
       var badges = [];
-      if (r.status === "missing") badges.push(h("span", { class: "badge missing", title: "Listed in mod-tags.json, but the jar isn't in the folder" }, "not in folder"));
-      if (!r.tracked && r.status !== "missing") badges.push(h("span", { class: "badge untracked", title: "This jar has no entry in mod-tags.json" }, "not in mod-tags.json"));
+      if (r.status === "missing") badges.push(h("span", { class: "badge missing", title: "Listed in .mod-tags.json, but the jar isn't in the folder" }, "not in folder"));
+      if (!r.tracked && r.status !== "missing") badges.push(h("span", { class: "badge untracked", title: "This jar has no entry in .mod-tags.json" }, "not in .mod-tags.json"));
       // Pinned and noted mods get a small mark beside the file name (never an extra line).
       var ex = extOf(r);
       if (ex.pin) badges.push(h("span", { class: "mark pin", title: "Pinned: Update all leaves it on this version" + (r.held ? ". " + r.held.versionNumber + " is out" : "") }, icon("pin")));
@@ -5053,8 +5051,8 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       title: "Delete the " + t + " tag?",
       items: users.map(function (r) { return r.name; }),
       body: users.length
-        ? "It's removed from these " + count(users.length, "mod", "mods") + " and from the tag list. The mods themselves aren't changed, and mod-tags.json keeps the previous version as mod-tags.json.bak."
-        : "No mods use it, so it's only removed from the tag list. mod-tags.json keeps the previous version as mod-tags.json.bak.",
+        ? "It's removed from these " + count(users.length, "mod", "mods") + " and from the tag list. The mods themselves aren't changed, and .mod-tags.json keeps the previous version as .mod-tags.json.bak."
+        : "No mods use it, so it's only removed from the tag list. .mod-tags.json keeps the previous version as .mod-tags.json.bak.",
       ok: "Delete tag",
       onOk: function () {
         tagOpBusy = true;
@@ -5200,8 +5198,8 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       title: single ? "Delete " + rows[0].name + "?" : "Delete " + rows.length + " mods?",
       items: rows.map(function (r) { return r.file; }),
       body: (single
-        ? "The jar moves to the Recycle Bin, so you can restore it from there. Its tags stay in mod-tags.json."
-        : "The jars move to the Recycle Bin, so you can restore them from there. Their tags stay in mod-tags.json.") + warn,
+        ? "The jar moves to the Recycle Bin, so you can restore it from there. Its tags stay in .mod-tags.json."
+        : "The jars move to the Recycle Bin, so you can restore them from there. Their tags stay in .mod-tags.json.") + warn,
       ok: single ? "Move to Recycle Bin" : "Move " + rows.length + " to Recycle Bin",
       onOk: function () { deleteMods(rows); }
     });
@@ -5213,7 +5211,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     confirmDialog({
       title: rows.length === 1 ? "Forget " + rows[0].name + "?" : "Forget " + rows.length + " mods that aren't in the folder?",
       items: rows.map(function (r) { return r.file; }),
-      body: "Their entries are removed from mod-tags.json. No files are deleted, and mod-tags.json keeps the previous version as mod-tags.json.bak.",
+      body: "Their entries are removed from .mod-tags.json. No files are deleted, and .mod-tags.json keeps the previous version as .mod-tags.json.bak.",
       ok: rows.length === 1 ? "Forget" : "Forget " + rows.length,
       onOk: function () { forgetEntries(rows); }
     });
@@ -8723,7 +8721,6 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
   };
   function autoTagDialog() {
     if (!model) return;
-    if (server && server.tagsLinked) { toast("These tags come from another tool's file and are read-only here."); return; }
     var body = h("div", null, h("p", { class: "search-empty" }, "Reading Modrinth and CurseForge categories…"));
     var picks = {}; // tag -> { key: true }
     var go = btn("Add tags", function () { apply(); }, "primary", { disabled: true });
