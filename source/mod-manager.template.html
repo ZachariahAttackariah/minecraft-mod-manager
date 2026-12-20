@@ -553,6 +553,10 @@ button.mark { padding: 3px; margin: -3px; font: inherit; background: none; borde
 button.mark:hover, button.mark:focus-visible { background: var(--sunken); outline: none; }
 @media (hover: none) { button.mark { padding: 7px; margin: -7px; } } /* a finger-sized tap target, same layout */
 .note-input { width: 100%; min-height: 44px; padding: 8px 10px; font: 400 13.5px/1.45 var(--font-body); color: var(--ink); background: var(--sunken); border: 1px solid var(--line); border-radius: 3px; resize: vertical; }
+.bulk-note { display: grid; gap: 10px; padding: 4px 0 14px; }
+.bulk-note .seg-control { justify-self: start; }
+.bulk-note-hint { margin: 0; line-height: 1.4; }
+@media (hover: none) { .bulk-note .seg-control button { min-height: 40px; padding-inline: 12px; font-size: 14px; } }
 .det-extras { margin-top: 14px; }
 .dx { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13.5px; }
 .dx .l { color: var(--muted); white-space: nowrap; }
@@ -2741,6 +2745,85 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
       [btn("Cancel", closeBig), btn("Save note", save, "primary")]);
     setTimeout(function () { area.focus(); }, 0);
   }
+  // The mods a note can go on (jars here, one per project), and one note for all of them at once (ModExtras.cs
+  // SetModNotes). It goes on a new line after a note a mod has already, unless Replace is picked.
+  function notable(rows) {
+    var seen = {};
+    return rows.filter(function (r) {
+      var k = extKey(r);
+      if (r.status === "missing" || seen[k]) return false;
+      return (seen[k] = true);
+    });
+  }
+  function editNotes(rows) {
+    rows = notable(rows);
+    if (rows.length <= 1) { if (rows.length) editNote(rows[0]); return; }
+    var noted = rows.filter(function (r) { return extOf(r).note; });
+    var mode = "append";
+    var area = h("textarea", { class: "note-input", rows: "5", maxlength: "1000", "aria-label": "Note", placeholder: "Why they're here, what to watch out for, which versions work…" });
+    var hint = h("p", { class: "hint bulk-note-hint" });
+    var seg = null;
+    var showHint = function () {
+      hint.textContent = !noted.length ? "None of them has a note yet."
+        : mode === "append" ? (noted.length === rows.length ? "They all have a note already" : noted.length + (noted.length === 1 ? " of them has" : " of them have") + " a note already") + ": this goes on a new line after it."
+        : (noted.length === 1 ? "The note on " + noted[0].name + " is" : "Their " + noted.length + " notes are") + " replaced by this one.";
+    };
+    if (noted.length) {
+      seg = h("div", { class: "seg-control", role: "group", "aria-label": "With the notes they have" });
+      [["append", "Add after their notes"], ["replace", "Replace their notes"]].forEach(function (c) {
+        seg.append(h("button", { type: "button", "aria-pressed": String(mode === c[0]), onclick: function () {
+          mode = c[0];
+          Array.prototype.forEach.call(seg.children, function (b, n) { b.setAttribute("aria-pressed", String(n === (mode === "append" ? 0 : 1))); });
+          showHint();
+        } }, c[1]));
+      });
+    }
+    showHint();
+    var save = btn("Add to " + rows.length + " mods", function () {
+      var text = area.value.trim();
+      if (!text) { area.focus(); return; }
+      closeBig();
+      saveNotes(rows, text, mode);
+    }, "primary", { disabled: true });
+    area.addEventListener("input", function () { save.disabled = !area.value.trim(); });
+    area.addEventListener("keydown", function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save.click(); } });
+    openBig("Note on " + rows.length + " mods", "Shown when you hover the note mark on each mod's row, and found by the search box. Kept for this mods folder only.",
+      h("div", { class: "bulk-note" }, area, seg, hint), [btn("Cancel", closeBig), save]);
+    setTimeout(function () { area.focus(); }, 0);
+  }
+  // Puts the server's answer into the page's copy of the extras.
+  function takeExtras(changed) {
+    server.extras = server.extras || {};
+    Object.keys(changed || {}).forEach(function (k) { if (changed[k]) server.extras[k] = changed[k]; else delete server.extras[k]; });
+  }
+  function saveNotes(rows, text, mode) {
+    if (!connected) return Promise.resolve();
+    var names = {};
+    rows.forEach(function (r) { names[extKey(r)] = r.name; });
+    var listed = function (keys) { return keys.map(function (k) { return names[k] || k; }).join(", "); };
+    return api("POST", "/api/mod/notes", { keys: Object.keys(names), note: text, mode: mode }).then(function (res) {
+      takeExtras(res.extras);
+      var n = Object.keys(res.before || {}).length;
+      var parts = [];
+      if (n) parts.push((mode === "replace" ? "Put the note on " : "Added the note to ") + (n === 1 ? listed(Object.keys(res.before)) : count(n, "mod", "mods")) + ".");
+      if (res.already.length) parts.push(!n && !res.tooLong.length ? "They all have that note already."
+        : count(res.already.length, "mod has", "mods have") + " that note already: " + listed(res.already) + ".");
+      if (res.tooLong.length) parts.push("Left alone, as the note would pass 1,000 characters: " + listed(res.tooLong) + ".");
+      if (!parts.length) parts.push("No note changed.");
+      applyScan();
+      render();
+      var before = res.before;
+      var undo = n ? function () {
+        api("POST", "/api/mod/notes", { restore: before }).then(function (r2) {
+          takeExtras(r2.extras);
+          applyScan();
+          render();
+          toast("Put the notes back as they were.");
+        }, function (e) { toast(e.message); });
+      } : null;
+      if (undo) toast(parts, "Undo", undo); else toast(parts);
+    }, function (e) { toast(e.message); });
+  }
 
   function makeRow(key, file, status, tags, f) {
     var known = NAMES[key];
@@ -3473,6 +3556,7 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
     var hidden = rows.filter(function (r) { return !shown[r.key]; }).length;
     var g = groupTargets(rows);
     var co = checkoutTargets(rows);
+    var notes = notable(rows);
     var keys = rows.map(function (r) { return r.key; });
     bar.append(
       h("span", { class: "sel-count" }, count(rows.length, "mod", "mods") + " selected",
@@ -3487,6 +3571,8 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
         g.present.length ? h("button", { type: "button", class: "btn icon-btn", disabled: !connected, title: "Move to another instance…", "aria-label": "Move to another instance", onclick: function () { sendDialog(g.present); } }, icon("move")) : null,
         co.out.length ? h("button", { type: "button", class: "btn icon-btn", disabled: !connected, title: "Check out " + count(co.out.length, "mod", "mods") + " to another mod list…", "aria-label": "Check out to another mod list", onclick: function () { sendDialog(co.out, { checkout: true }); } }, icon("checkout")) : null,
         co.back.length ? h("button", { type: "button", class: "btn icon-btn", disabled: !connected, title: "Check " + count(co.back.length, "mod", "mods") + " back in", "aria-label": "Check back in", onclick: function () { checkIn(co.back); } }, icon("unlock")) : null,
+        notes.length ? h("button", { type: "button", class: "btn icon-btn", disabled: !connected, title: notes.length === 1 ? (extOf(notes[0]).note ? "Edit the note on " : "Add a note to ") + notes[0].name + "…" : "Add a note to " + count(notes.length, "mod", "mods") + "…",
+          "aria-label": notes.length === 1 ? "Note" : "Add a note to them", onclick: function () { editNotes(notes); } }, icon("note")) : null,
         h("button", { type: "button", class: "btn", onclick: function (e) {
           var rect = e.currentTarget.getBoundingClientRect();
           openMenu(keys, rect.left, rect.bottom + 6, e.currentTarget);
@@ -5263,7 +5349,9 @@ input[type="search"], input[type="text"], input[type="password"], select, textar
         var allPinned = pinnable.every(function (r) { return extOf(r).pin; });
         actions.append(menuItem(allPinned ? (single ? "Unpin" : "Unpin " + pinnable.length) : (single ? "Pin this version" : "Pin " + pinnable.length), "pin", function () { pinMods(pinnable, !allPinned); }));
       }
-      if (single && rows[0].status !== "missing") actions.append(menuItem(extOf(rows[0]).note ? "Edit note…" : "Add a note…", "note", function () { editNote(rows[0]); }));
+      var notes = notable(rows);
+      if (notes.length === 1) actions.append(menuItem(extOf(notes[0]).note ? "Edit note…" : "Add a note…", "note", function () { editNote(notes[0]); }));
+      else if (notes.length) actions.append(menuItem("Add a note to " + notes.length + "…", "note", function () { editNotes(notes); }));
       if (g.disabled.length) actions.append(menuItem(single ? "Turn on" : "Turn on " + g.disabled.length, "switchOn", function () { setEnabled(g.disabled, true); }));
       if (g.enabled.length) actions.append(menuItem(single ? "Turn off" : "Turn off " + g.enabled.length, "switchOff", function () { setEnabled(g.enabled, false); }));
       if (g.present.length) {

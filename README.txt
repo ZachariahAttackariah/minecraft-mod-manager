@@ -336,6 +336,9 @@ Notes, pins and skipped updates (right-click a mod)
   Add a note... ..... a note on the mod: shown in a small card when the cursor rests on its row (a note mark
                       sits beside its file name), and found by
                       the search box. Also editable in its details.
+  Add a note to N... with several mods picked (or the note button in the selection bar): one note for all
+                      of them, on a new line after any note they have, or "Replace their notes". Undo puts
+                      them back.
   Pin this version .. Update all and the update arrow leave it alone (a pin mark shows beside its file name).
   Skip this update .. hides this one update; a newer version shows again. "Show the ... update again" undoes it.
   These are kept per mods folder in mod-extras.json in the app's data folder, and follow a mod through updates.

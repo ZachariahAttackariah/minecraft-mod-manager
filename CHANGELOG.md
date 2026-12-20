@@ -3,6 +3,9 @@
 What changed in Minecraft Mod Manager, newest first. The app shows this under Settings â†’ Changelog,
 and after an update it offers what's new since the last time it was opened.
 
+## 2026-12-20
+- A note on several mods at once. Pick the mods, then the note button in the selection bar, or right-click and "Add a note to N…". The note goes on a new line after any note a mod already has (a mod whose note already has that line is left as it is); when some of them have notes, "Replace their notes" swaps those for the new one instead. Undo puts every note back as it was. Works the same from a phone.
+
 ## 2026-12-17
 - Check out asks about dependencies. When the mods being checked out require others (read from their jars, and what those require in turn) that the mod list they're going to doesn't have, on or off, Check out first asks whether to check those out too: one needed mod is a yes or no, several are listed with what needs each and can be unticked. Yes checks them all out together, the same way (copies to change there, originals here locked). A mod's own jar is preferred, in the version asked for; a needed mod that comes only inside another jar here brings that jar when just one mod carries it (Create Aeronautics' parts), and when several do (Flywheel) they're named for you to pick. Ones that can't come along are said instead: not in this list either, checked out somewhere else already (or checked out to that list with its copy gone), borrowed, shared (the Shared tab supplies those), or turned off in the other list.
 

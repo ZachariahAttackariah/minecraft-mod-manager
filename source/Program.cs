@@ -798,6 +798,10 @@ namespace MinecraftModManager
                     case "/api/check/dependents":
                         SendJson(ctx, 200, DependentsOf(StrList(body, "files")));
                         return;
+                    case "/api/mod/notes":
+                        SendJson(ctx, 200, SetModNotes(body));
+                        return;
+
                     case "/api/mod/extras":
                         SendJson(ctx, 200, SetModExtras(body));
                         return;

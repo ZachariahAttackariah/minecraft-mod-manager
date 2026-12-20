@@ -88,16 +88,96 @@ namespace MinecraftModManager
                 if (entry.Count == 0) folder.Remove(key); else folder[key] = entry;
                 if (folder.Count == 0) all.Remove(fk);
                 if (body.ContainsKey("channel")) extrasVersion++;
-                try
-                {
-                    Directory.CreateDirectory(dataDir);
-                    string temp = ExtrasPath + ".tmp";
-                    File.WriteAllText(temp, new JavaScriptSerializer().Serialize(all), new UTF8Encoding(false));
-                    if (File.Exists(ExtrasPath)) File.Replace(temp, ExtrasPath, null); else File.Move(temp, ExtrasPath);
-                }
-                catch (Exception ex) { throw new UserError("Couldn't save that (" + ex.Message + ")."); }
+                SaveExtras(all);
                 return Obj("ok", true, "key", key, "extras", entry.Count == 0 ? null : entry);
             }
+        }
+
+        // Called with ExtrasLock held.
+        static void SaveExtras(Dictionary<string, object> all)
+        {
+            try
+            {
+                Directory.CreateDirectory(dataDir);
+                string temp = ExtrasPath + ".tmp";
+                File.WriteAllText(temp, new JavaScriptSerializer().Serialize(all), new UTF8Encoding(false));
+                if (File.Exists(ExtrasPath)) File.Replace(temp, ExtrasPath, null); else File.Move(temp, ExtrasPath);
+            }
+            catch (Exception ex) { throw new UserError("Couldn't save that (" + ex.Message + ")."); }
+        }
+
+        const int NoteLimit = 1000;
+
+        // One note for several mods at once. "append" (the default) puts it on a new line after the note a mod
+        // has already, and leaves a mod alone when its note already has that line; "replace" swaps their notes
+        // for it. "restore" sets exact notes (an empty one removes it): Undo after either. Every change is saved
+        // together, and the reply carries the notes the changed mods had before, for that Undo.
+        static Dictionary<string, object> SetModNotes(Dictionary<string, object> body)
+        {
+            var plan = new Dictionary<string, string>();
+            var already = new List<string>();
+            var tooLong = new List<string>();
+            lock (ExtrasLock)
+            {
+                Dictionary<string, object> all = ExtrasAll();
+                string fk = FolderKey(modsDir);
+                Dictionary<string, object> folder = D(Get(all, fk)) ?? new Dictionary<string, object>();
+                Dictionary<string, object> restore = D(Get(body, "restore"));
+                if (restore != null)
+                {
+                    foreach (KeyValuePair<string, object> kv in restore)
+                    {
+                        if (string.IsNullOrWhiteSpace(kv.Key) || kv.Key.Length > 200) continue;
+                        string note = CleanNote(kv.Value as string);
+                        if (note.Length > NoteLimit) throw new UserError("Keep notes under 1,000 characters.");
+                        plan[kv.Key] = note;
+                    }
+                }
+                else
+                {
+                    string text = CleanNote(Str(body, "note"));
+                    if (text.Length == 0) throw new UserError("Write the note first.");
+                    if (text.Length > NoteLimit) throw new UserError("Keep notes under 1,000 characters.");
+                    string mode = Str(body, "mode") ?? "append";
+                    if (mode != "append" && mode != "replace") throw new UserError("\"" + mode + "\" isn't a way to add a note.");
+                    List<string> keys = StrList(body, "keys").Where(k => !string.IsNullOrWhiteSpace(k) && k.Length <= 200).Distinct().ToList();
+                    if (keys.Count == 0) throw new UserError("No mod was chosen.");
+                    foreach (string key in keys)
+                    {
+                        string old = Str(D(Get(folder, key)), "note") ?? "";
+                        string next = mode == "replace" || old.Length == 0 ? text : old + "\n" + text;
+                        if (next == old || (mode == "append" && HasNoteLine(old, text))) { already.Add(key); continue; }
+                        if (next.Length > NoteLimit) { tooLong.Add(key); continue; }
+                        plan[key] = next;
+                    }
+                }
+                var changed = new Dictionary<string, object>();
+                var before = new Dictionary<string, object>();
+                foreach (KeyValuePair<string, string> kv in plan)
+                {
+                    Dictionary<string, object> entry = D(Get(folder, kv.Key)) ?? new Dictionary<string, object>();
+                    string old = Str(entry, "note") ?? "";
+                    if (old == kv.Value) continue;
+                    before[kv.Key] = old;
+                    if (kv.Value.Length == 0) entry.Remove("note"); else entry["note"] = kv.Value;
+                    if (entry.Count == 0) folder.Remove(kv.Key); else folder[kv.Key] = entry;
+                    changed[kv.Key] = entry.Count == 0 ? null : entry;
+                }
+                if (changed.Count > 0)
+                {
+                    if (folder.Count == 0) all.Remove(fk); else all[fk] = folder;
+                    SaveExtras(all);
+                }
+                return Obj("ok", true, "extras", changed, "before", before, "already", already, "tooLong", tooLong);
+            }
+        }
+
+        static string CleanNote(string note) { return (note ?? "").Replace("\r\n", "\n").Replace('\r', '\n').Trim(); }
+
+        // Whether the note already has this text as a line (or lines) of its own.
+        static bool HasNoteLine(string note, string text)
+        {
+            return note == text || note.StartsWith(text + "\n") || note.EndsWith("\n" + text) || note.Contains("\n" + text + "\n");
         }
 
         // The release types an update may come from. "auto" (the default) follows what's installed: a
