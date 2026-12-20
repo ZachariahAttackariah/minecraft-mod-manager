@@ -1176,7 +1176,7 @@ namespace MinecraftModManager
                 if (instance == null || instance.Parent == null || !instance.Parent.Name.Equals("instances", StringComparison.OrdinalIgnoreCase)) return null;
                 string cfg = Path.Combine(instance.FullName, "instance.cfg");
                 if (!File.Exists(cfg)) return null;
-                string name = File.ReadAllLines(cfg).Where(l => l.StartsWith("name=")).Select(l => IniUnescape(l.Substring(5))).FirstOrDefault();
+                string name = IniGet(File.ReadAllLines(cfg).ToList(), "name");
                 return new[] { instance.Name, string.IsNullOrEmpty(name) ? instance.Name : name };
             }
             catch (Exception)
@@ -1201,7 +1201,7 @@ namespace MinecraftModManager
             // The launcher stays out of sight and the app follows the game (GameWatch.cs).
             InstanceInfo info = null;
             try { info = FindInstance(instance[0]); } catch (UserError) { }
-            if (info != null) QuietInstanceConsole(info);
+            if (info != null) PrepareInstanceCfg(info);
             Process prismProcess = StartPrismLaunch(prism, instance[0]);
             BeginGameSession(instance[1], GameDir(), Path.GetDirectoryName(GameDir()), prismProcess);
             Log("Launched  " + instance[1]);

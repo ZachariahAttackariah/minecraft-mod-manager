@@ -47,11 +47,39 @@ namespace MinecraftModManager
         // ---------- The launcher's .cfg files ----------
         // They're Qt INI files: a value with , ; = or a space at either end is written in quotes, and
         // " and \ are escaped. Unquoted commas would make Qt read the value as a list.
+        // The launcher reads its settings from [General] (and from lines before any [section]). The same key
+        // under another section, such as the [UI] section the launcher adds after [General] for its column
+        // widths, is a different setting to it (UI/MaxMemAlloc), so it's never read: only [General] counts.
+
+        static bool IsIniSection(string line)
+        {
+            string t = line.Trim();
+            return t.StartsWith("[") && t.EndsWith("]");
+        }
+
+        // The indexes of the lines the launcher reads its settings from.
+        static List<int> IniGeneralLines(List<string> cfg)
+        {
+            var at = new List<int>();
+            bool general = true;
+            for (int i = 0; i < cfg.Count; i++)
+            {
+                if (IsIniSection(cfg[i])) { general = cfg[i].Trim() == "[General]"; continue; }
+                if (general) at.Add(i);
+            }
+            return at;
+        }
+
+        static int IniFind(List<string> cfg, string key)
+        {
+            foreach (int i in IniGeneralLines(cfg)) if (cfg[i].StartsWith(key + "=")) return i;
+            return -1;
+        }
 
         static string IniGet(List<string> cfg, string key)
         {
-            string line = cfg.FirstOrDefault(l => l.StartsWith(key + "="));
-            return line == null ? null : IniUnescape(line.Substring(key.Length + 1));
+            int at = IniFind(cfg, key);
+            return at < 0 ? null : IniUnescape(cfg[at].Substring(key.Length + 1));
         }
 
         static string IniUnescape(string raw)
@@ -90,12 +118,44 @@ namespace MinecraftModManager
         static void IniSet(List<string> cfg, string key, string value)
         {
             string line = key + "=" + IniEscape(value);
-            int at = cfg.FindIndex(l => l.StartsWith(key + "="));
+            int at = IniFind(cfg, key);
             if (at >= 0) { cfg[at] = line; return; }
-            // Everything the launcher reads is in [General].
+            // A new key goes after the last setting in [General], never under a later section.
             int general = cfg.FindIndex(l => l.Trim() == "[General]");
-            int next = general < 0 ? -1 : cfg.FindIndex(general + 1, l => l.StartsWith("["));
-            if (next >= 0) cfg.Insert(next, line); else cfg.Add(line);
+            if (general < 0)
+            {
+                // No [General]: settings are the lines before the first section.
+                int first = cfg.FindIndex(IsIniSection);
+                if (first < 0) cfg.Add(line); else cfg.Insert(first, line);
+                return;
+            }
+            int next = cfg.FindIndex(general + 1, IsIniSection);
+            int end = next < 0 ? cfg.Count : next;
+            while (end > general + 1 && cfg[end - 1].Trim().Length == 0) end--; // keep the blank line before the next section
+            cfg.Insert(end, line);
+        }
+
+        // Memory settings an older version of this app wrote at the end of the file, which put them under the
+        // launcher's [UI] section where it never reads them (Testing Environment crashed on 2026-12-20 with the
+        // launcher's 4 GB default instead of its own 20 GB). Moves them into [General] when [General] has none
+        // of its own, otherwise drops them (the [General] ones are what the game runs with). True when it changed.
+        static bool RepairStrayMemoryLines(List<string> cfg)
+        {
+            string[] keys = { "OverrideMemory", "MinMemAlloc", "MaxMemAlloc" };
+            var general = new HashSet<int>(IniGeneralLines(cfg));
+            var strays = new List<KeyValuePair<string, string>>();
+            for (int i = cfg.Count - 1; i >= 0; i--)
+            {
+                if (general.Contains(i) || IsIniSection(cfg[i])) continue;
+                string key = keys.FirstOrDefault(k => cfg[i].StartsWith(k + "="));
+                if (key == null) continue;
+                strays.Insert(0, new KeyValuePair<string, string>(key, IniUnescape(cfg[i].Substring(key.Length + 1))));
+                cfg.RemoveAt(i);
+            }
+            if (strays.Count == 0) return false;
+            if (!keys.Any(k => IniFind(cfg, k) >= 0))
+                foreach (var stray in strays) IniSet(cfg, stray.Key, stray.Value);
+            return true;
         }
 
         // ---------- Java arguments ----------

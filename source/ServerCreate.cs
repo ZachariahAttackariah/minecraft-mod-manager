@@ -91,10 +91,10 @@ namespace MinecraftModManager
             try
             {
                 string cfg = Path.Combine(InstanceDir(info), "instance.cfg");
-                string line = File.ReadAllLines(cfg).FirstOrDefault(l => l.StartsWith("JavaPath="));
-                if (line != null)
+                string javaPath = IniGet(File.ReadAllLines(cfg).ToList(), "JavaPath");
+                if (javaPath != null)
                 {
-                    string path = line.Substring("JavaPath=".Length).Trim().Replace('/', '\\');
+                    string path = javaPath.Trim().Replace('/', '\\');
                     string java = Regex.Replace(path, @"javaw\.exe$", "java.exe", RegexOptions.IgnoreCase);
                     if (File.Exists(java)) return java;
                 }

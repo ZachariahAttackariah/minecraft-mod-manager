@@ -91,10 +91,12 @@ namespace MinecraftModManager
                 var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 try
                 {
-                    foreach (string line in File.ReadAllLines(cfg))
+                    List<string> lines = File.ReadAllLines(cfg).ToList();
+                    foreach (int i in IniGeneralLines(lines)) // the launcher's own settings, not [UI] or other sections
                     {
+                        string line = lines[i];
                         int eq = line.IndexOf('=');
-                        if (eq > 0) values[line.Substring(0, eq).Trim()] = IniUnescape(line.Substring(eq + 1));
+                        if (eq > 0 && !values.ContainsKey(line.Substring(0, eq).Trim())) values[line.Substring(0, eq).Trim()] = IniUnescape(line.Substring(eq + 1));
                     }
                 }
                 catch { continue; }
@@ -388,10 +390,12 @@ namespace MinecraftModManager
                 var cfg = new List<string> { "[General]", "ConfigVersion=1.3", "InstanceType=OneSix", "name=" + IniEscape(name), "iconKey=default" };
                 if (source != null)
                 {
-                    foreach (string line in File.ReadAllLines(Path.Combine(InstanceDir(source), "instance.cfg")))
+                    List<string> sourceCfg = File.ReadAllLines(Path.Combine(InstanceDir(source), "instance.cfg")).ToList();
+                    foreach (int i in IniGeneralLines(sourceCfg)) // only its settings: [UI] column widths and the like stay behind
                     {
+                        string line = sourceCfg[i];
                         int eq = line.IndexOf('=');
-                        if (eq <= 0 || line.StartsWith("[")) continue;
+                        if (eq <= 0) continue;
                         string key = line.Substring(0, eq).Trim();
                         if (NotCopiedSettings.Contains(key, StringComparer.OrdinalIgnoreCase) || cfg.Any(c => c.StartsWith(key + "="))) continue;
                         cfg.Add(line);
@@ -477,13 +481,16 @@ namespace MinecraftModManager
         }
 
         // memoryMb 0 means "Prism's default": the override is switched off.
+        // The lines go into [General] (IniSet): appended at the end of the file they landed under the launcher's
+        // [UI] section, where it never reads them, and the game ran with the launcher's 4 GB default.
+        // Old copies anywhere in the file (such strays included) are removed first.
         static void SetMemoryLines(List<string> cfg, int memoryMb)
         {
             cfg.RemoveAll(l => l.StartsWith("OverrideMemory=") || l.StartsWith("MaxMemAlloc=") || l.StartsWith("MinMemAlloc="));
             if (memoryMb == 0) return;
-            cfg.Add("OverrideMemory=true");
-            cfg.Add("MinMemAlloc=" + Math.Min(1024, memoryMb));
-            cfg.Add("MaxMemAlloc=" + memoryMb);
+            IniSet(cfg, "OverrideMemory", "true");
+            IniSet(cfg, "MinMemAlloc", Math.Min(1024, memoryMb).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            IniSet(cfg, "MaxMemAlloc", memoryMb.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
         static Dictionary<string, object> InstanceSettings(Dictionary<string, object> body)
@@ -589,12 +596,12 @@ namespace MinecraftModManager
             return Obj("ok", true, "changes", changes, "versionChanged", versionChanged, "target", TargetObj());
         }
 
+        // What the launcher will give the game: read from [General] only, the way the launcher reads it.
         static int InstanceMemoryMb(List<string> cfg)
         {
-            bool overridden = cfg.Any(l => l.Trim() == "OverrideMemory=true");
-            string max = cfg.Where(l => l.StartsWith("MaxMemAlloc=")).Select(l => l.Substring("MaxMemAlloc=".Length)).FirstOrDefault();
+            bool overridden = IniGet(cfg, "OverrideMemory") == "true";
             int mb;
-            return overridden && int.TryParse(max, out mb) ? mb : 0;
+            return overridden && int.TryParse(IniGet(cfg, "MaxMemAlloc"), out mb) ? mb : 0;
         }
 
         static Dictionary<string, object> InstanceDeleteInfo(string id)

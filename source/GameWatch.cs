@@ -39,26 +39,39 @@ namespace MinecraftModManager
 
         static bool HidePrism() { return PrefFlag("hidePrism", true); }
 
-        // The instance's own console settings: closed while the game runs and when it fails (the app shows both).
-        static void QuietInstanceConsole(InstanceInfo info)
+        // Before Play: memory settings an older version left where the launcher doesn't read them are moved back
+        // into [General], and the instance's own console settings are set to closed while the game runs and when
+        // it fails (the app shows both).
+        static void PrepareInstanceCfg(InstanceInfo info)
         {
-            if (!HidePrism() || PrismRunning()) return; // an open launcher keeps its own copy and would undo it
+            if (PrismRunning()) return; // an open launcher keeps its own copy and would undo it
             try
             {
                 string cfgPath = Path.Combine(InstanceDir(info), "instance.cfg");
                 if (!File.Exists(cfgPath)) return;
                 List<string> cfg = File.ReadAllLines(cfgPath).ToList();
                 string before = string.Join("\n", cfg);
-                IniSet(cfg, "OverrideConsole", "true");
-                IniSet(cfg, "ShowConsole", "false");
-                IniSet(cfg, "ShowConsoleOnError", "false");
-                IniSet(cfg, "AutoCloseConsole", "true");
+                bool repaired = RepairStrayMemoryLines(cfg);
+                string afterRepair = string.Join("\n", cfg);
+                if (HidePrism())
+                {
+                    IniSet(cfg, "OverrideConsole", "true");
+                    IniSet(cfg, "ShowConsole", "false");
+                    IniSet(cfg, "ShowConsoleOnError", "false");
+                    IniSet(cfg, "AutoCloseConsole", "true");
+                }
+                bool console = string.Join("\n", cfg) != afterRepair;
                 if (string.Join("\n", cfg) == before) return;
                 File.Copy(cfgPath, cfgPath + ".bak", true);
                 File.WriteAllLines(cfgPath, cfg, new UTF8Encoding(false));
-                Log("Launcher  " + info.Name + ": console set to stay closed (the app shows the game's log)");
+                if (repaired)
+                {
+                    int mb = InstanceMemoryMb(cfg);
+                    Log("Launcher  " + info.Name + ": memory setting moved to where the launcher reads it (" + (mb == 0 ? "the shared memory" : MemoryText(mb)) + ")");
+                }
+                if (console) Log("Launcher  " + info.Name + ": console set to stay closed (the app shows the game's log)");
             }
-            catch (Exception ex) { Log("Launcher  couldn't change " + info.Name + "'s console settings: " + ex.Message); }
+            catch (Exception ex) { Log("Launcher  couldn't change " + info.Name + "'s launcher settings: " + ex.Message); }
         }
 
         // Starts Prism on the instance: minimised when it's to stay out of sight.
