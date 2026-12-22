@@ -12,6 +12,7 @@ and after an update it offers what's new since the last time it was opened.
 - Fixed: Back went to the wrong page, or left the app, after moving between tabs. Each page also keeps its place when you come back to it.
 - Fixed: a setting or look that couldn't be saved still said it had been.
 - Fixed: white text on bright accent colours was hard to read; it's dark there now.
+- Fixed: with the Grotesk font, all text was bold.
 - Fixed: opening the Server page with no server set up asked for a comparison that could only fail.
 - Fixed: renaming a snapshot had no Save button, and restoring one that already matches offered "Restore 0 changes".
 

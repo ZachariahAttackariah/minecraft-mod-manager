@@ -9776,7 +9776,7 @@ function rowStripe(r) {
   }
   var SURFACES = ["--bg", "--surface", "--raised", "--sunken", "--line", "--btn", "--btn-hover"];
   // Two fonts come from Google Fonts only when they're picked (the page itself always loads the default ones).
-  var WEB_FONTS = { rounded: "Nunito:wght@400;500;600;700;800", readable: "Atkinson+Hyperlegible:wght@400;700" };
+  var WEB_FONTS = { grotesk: "Space+Grotesk:wght@400;500;600;700", rounded: "Nunito:wght@400;500;600;700;800", readable: "Atkinson+Hyperlegible:wght@400;700" };
   function loadWebFont(name) {
     if (!WEB_FONTS[name] || $("font-" + name)) return;
     document.head.append(h("link", { rel: "stylesheet", id: "font-" + name, href: "https://fonts.googleapis.com/css2?family=" + WEB_FONTS[name] + "&display=swap" }));
