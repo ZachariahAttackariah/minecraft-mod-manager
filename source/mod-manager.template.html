@@ -152,7 +152,7 @@ pre.game-log .e { color: var(--danger); }
 .launch .check-bar .btn { padding: 6px 10px 7px; font-size: 12.5px; }
 .launch .check-bar .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 900px) { .launch .check-bar { order: 3; flex-basis: 100%; max-width: none; } }
-@media (max-width: 640px) { .launch { width: 100%; } .launch-row { flex: 1; justify-content: stretch; } .launch .inst-btn { flex: 1; max-width: none; } }
+@media (max-width: 640px), (max-height: 500px) and (hover: none) { .launch { width: 100%; } .launch-row { flex: 1; justify-content: stretch; } .launch .inst-btn { flex: 1; max-width: none; } }
 .wordmark { margin: 0; display: flex; align-items: center; gap: 12px; font: 700 clamp(20px, 2.2vw, 25px)/1 var(--font-title); letter-spacing: -0.01em; }
 /* The pixel font for the stylised text: "Minecraft" by Idrees Hassan (SIL OFL 1.1, fonts/Minecraft-OFL.txt),
    built into the page so it works offline. It has one weight, and pixels shouldn't be faked bolder.
@@ -188,6 +188,7 @@ h1 { margin: 0; }
 .mb-group .btn svg { opacity: 0.7; }
 .mb-updates { flex: 1 1 560px; padding-left: 20px; border-left: 1px solid var(--line); }
 @media (max-width: 1240px) { .mb-updates { flex-basis: 100%; padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--line); } }
+.mods-gap { height: 16px; }
 
 /* PLAY: the one loud thing on the page, lit from above like a block under shaders. */
 .btn.play { justify-content: center; min-width: min(176px, 34vw); height: 46px; padding: 0 24px; font: 800 18px/1 var(--font-body); letter-spacing: 0.1em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
@@ -281,8 +282,11 @@ a.src:hover { border-color: var(--c); }
 /* An author's page (Authors.cs): who, which kind of their projects, their profile, back to everyone's. */
 .search-author { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0 16px 10px; }
 .search-author .sa-who { font-size: 14px; }
+@media (max-width: 640px), (max-height: 500px) and (hover: none) { .sa-profile { display: inline-block; } .sa-profile::first-letter { text-transform: uppercase; } }
+.sa-others { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 16px 16px; }
 button.result-author { padding: 0; font: inherit; font-size: 12.5px; color: var(--muted); background: none; border: 0; cursor: pointer; }
 button.result-author:hover, button.result-author:focus-visible { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; outline: none; }
+@media (hover: none) { button.result-author { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--muted) 55%, transparent); text-underline-offset: 3px; } } /* no hover to show it can be tapped */
 .search-empty { margin: 18px 8px; color: var(--muted); }
 .drawer-scrim.centered { justify-content: center; align-items: center; padding: 24px; }
 .drawer.modal { width: min(780px, 100%); height: min(880px, 100%); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
@@ -315,8 +319,8 @@ button.result-author:hover, button.result-author:focus-visible { color: var(--in
 .fold { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: -4px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 3px; cursor: pointer; transition: transform 0.15s; }
 .fold:hover { color: var(--ink); background: var(--btn); }
 .panel.folded .fold { transform: rotate(-90deg); }
-.panel.folded > :not(.section-label) { display: none !important; }
-.panel.folded .section-label { margin-bottom: 0; }
+.panel.folded:not(.filt-body *) > :not(.section-label) { display: none !important; } /* in a phone's Filters sheet they're always open */
+.panel.folded:not(.filt-body *) .section-label { margin-bottom: 0; }
 .side-col .section-label > span:first-of-type { flex: 1; }
 .mods-layout .toolbar { margin-inline: 0; padding-inline: 0; }
 @media (max-width: 1180px) {
@@ -548,7 +552,7 @@ html[data-desc="off"] .row .desc-line { display: none; }
 .gopt-save { position: sticky; bottom: calc(var(--bar-h, 0px) + 10px); z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 10px 8px 14px;
   background: var(--raised); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 6px; box-shadow: var(--shadow-lg); }
 .gopt-save .n { margin-right: auto; font-size: 13.5px; font-weight: 600; }
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-height: 500px) and (hover: none) {
   .gopt-row { grid-template-columns: minmax(0, 1fr); gap: 4px; padding-block: 8px; }
   .gopt-row.is-bool { grid-template-columns: minmax(0, 1fr) auto; }
 }
@@ -698,7 +702,7 @@ html[data-anim="off"] .key-chip.listening { animation: none; }
 .k-acts { display: flex; justify-content: flex-end; gap: 2px; }
 .keys-row.is-selected { background: color-mix(in srgb, var(--accent) 11%, transparent); }
 .k-changed { --c: var(--accent-fg); }
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 500px) and (hover: none) {
   .keys-list { --cols: 22px minmax(0, 1fr) 130px; }
   .keys-list .list-head .h-feat, .keys-row .f-mod, .keys-row .k-clash, .keys-row .k-acts { display: none; }
   .keys-row .c-check, .keys-list .list-head > :nth-child(1) { grid-column: 1; grid-row: 1; }
@@ -730,7 +734,7 @@ button.chip.more { cursor: pointer; }
 .chip.struct { --c: var(--accent-fg); font-weight: 500; }
 .f-biomes .how { color: var(--muted); font-size: 13px; }
 .off-badge { --c: var(--warn); border-style: solid; }
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 500px) and (hover: none) {
   .feat-list { --cols: 22px minmax(0, 1fr) 34px; }
   .feat-list .list-head .h-feat, .f-mod, .f-dims, .f-spread, .f-mobs, .f-cfg { display: none; }
   .feat-list.is-biomes { --cols: minmax(0, 1fr) 64px 34px; }
@@ -753,7 +757,7 @@ button.chip.more { cursor: pointer; }
 .foot { margin: 22px 0 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); }
 kbd { padding: 1px 5px; font: 500 11.5px/1.4 var(--font-mono); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; }
 
-@media (max-width: 680px) {
+@media (max-width: 680px), (max-height: 500px) and (hover: none) {
   .list-head .h-hide { display: none; }
   .list-head { grid-template-columns: 22px minmax(0, 1fr); }
   .feat-list .list-head .r { display: none; }
@@ -1146,9 +1150,9 @@ details.fine > .set-row:first-of-type { border-top: 1px solid var(--line); }
 .set-nav a:hover { color: var(--ink); background: var(--surface); }
 .set-col { display: grid; gap: 14px; min-width: 0; }
 .set-col .set-card { margin: 0; scroll-margin-top: 12px; }
-@media (max-width: 820px) { .set-grid { grid-template-columns: minmax(0, 1fr); } .set-nav { position: static; display: flex; flex-wrap: wrap; } }
+@media (max-width: 820px), (max-height: 500px) and (hover: none) { .set-grid { grid-template-columns: minmax(0, 1fr); } .set-nav { position: static; display: flex; flex-wrap: wrap; } }
 /* Phones: the sections in one row you swipe, the quick looks filling the width, wide controls under their name. */
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-height: 500px) and (hover: none) {
   .set-nav { flex-wrap: nowrap; gap: 4px; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter) 2px; overflow-x: auto; scrollbar-width: none; }
   .set-nav::-webkit-scrollbar { display: none; }
   .set-nav a { flex: none; padding: 8px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; }
@@ -1413,7 +1417,7 @@ details.more > summary { cursor: pointer; font: 600 13.5px/1.3 var(--font-displa
 .cfg-item.flash { animation: cfg-flash 1.6s ease-out; }
 @keyframes cfg-flash { from { background: color-mix(in srgb, var(--accent) 30%, transparent); } to { background: transparent; } }
 .cfg-text { width: 100%; min-height: 60vh; padding: 10px 12px; font: 400 12.5px/1.5 var(--font-mono); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; resize: vertical; tab-size: 4; white-space: pre; }
-@media (max-width: 820px) { .cfg-wrap { grid-template-columns: minmax(0, 1fr); } .cfg-side { position: static; max-height: 45vh; } }
+@media (max-width: 820px), (max-height: 500px) and (hover: none) { .cfg-wrap { grid-template-columns: minmax(0, 1fr); } .cfg-side { position: static; max-height: 45vh; } }
 .clean-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; padding: 10px 4px; border-bottom: 1px solid var(--line); }
 .clean-row .size { font: 600 14px/1.3 var(--font-mono); text-align: right; white-space: nowrap; }
 .clean-row .desc { font-size: 13px; color: var(--muted); }
@@ -1727,7 +1731,7 @@ html[data-play="outline"] .btn.play:hover:not(:disabled) { background: color-mix
 /* Tabs */
 html[data-tabs="pill"] .view-nav .nav-tabs button[aria-current="page"], html[data-tabs="box"] .view-nav .nav-tabs button[aria-current="page"], html[data-tabs="block"] .view-nav .nav-tabs button[aria-current="page"] { color: var(--ink); }
 html:is([data-tabs="pill"], [data-tabs="box"], [data-tabs="block"]) .view-nav .nav-tabs button[aria-current="page"]::after { display: none; }
-@media (min-width: 641px) {
+@media (min-width: 640.02px) and (min-height: 500.02px), (min-width: 640.02px) and (hover: hover) {
   html[data-tabs="pill"] .view-nav { border-bottom-color: transparent; }
   html[data-tabs="pill"] .view-nav .nav-tabs button { padding: 9px 14px; margin-bottom: 6px; border-radius: 999px; }
   html[data-tabs="pill"] .view-nav .nav-tabs button[aria-current="page"] { background: color-mix(in srgb, var(--accent) 24%, var(--surface)); }
@@ -1738,7 +1742,7 @@ html:is([data-tabs="pill"], [data-tabs="box"], [data-tabs="block"]) .view-nav .n
   html[data-tabs="block"] .view-nav .nav-tabs button[aria-current="page"] .nav-n { color: inherit; opacity: 0.75; }
 }
 html[data-tabs="block"][data-corners="extra"] .view-nav .nav-tabs button { border-radius: 8px; }
-@media (max-width: 640px) { html:is([data-tabs="pill"], [data-tabs="box"], [data-tabs="block"]) .view-nav .nav-tabs button[aria-current="page"] { color: var(--accent-fg); } }
+@media (max-width: 640px), (max-height: 500px) and (hover: none) { html:is([data-tabs="pill"], [data-tabs="box"], [data-tabs="block"]) .view-nav .nav-tabs button[aria-current="page"] { color: var(--accent-fg); } }
 /* Switches */
 html[data-switches="block"] .sw { border-radius: 2px; }
 html[data-switches="block"] .sw::after { border-radius: 1px; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25); }
@@ -1769,7 +1773,7 @@ html[data-rows="boxes"] .list .row.is-selected { background: color-mix(in srgb, 
 /* A strip of colour at the start of each mod's row (its first tag's, or its side's) */
 html:is([data-stripe="tag"], [data-stripe="side"]) #rows .row { box-shadow: inset 4px 0 0 var(--row-c, transparent); }
 /* The mod list as cards, or as a wall of icons */
-@media (min-width: 681px) {
+@media (min-width: 681px) and (min-height: 500.02px), (min-width: 681px) and (hover: hover) {
   html[data-list="cards"] #rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; padding: 10px; }
   html[data-list="cards"] #rows .row { grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "check name actions" ". foot foot"; grid-template-rows: 1fr auto; align-items: start; gap: 10px; padding: 12px; background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--line); border-radius: var(--radius-box); contain-intrinsic-size: auto 116px; }
   html[data-list="cards"] #rows .row:hover { border-color: color-mix(in srgb, var(--muted) 55%, var(--line)); }
@@ -1845,7 +1849,7 @@ html[data-width="full"] .wrap { max-width: none; }
 }
 @media (min-width: 1000px) and (max-height: 640px) { html[data-nav="left"] .view-nav .nav-tabs button { padding-block: 6px; } }
 /* Notices */
-@media (min-width: 641px) {
+@media (min-width: 640.02px) and (min-height: 500.02px), (min-width: 640.02px) and (hover: hover) {
   html[data-toasts="center"] .toasts { right: 50%; transform: translateX(50%); justify-items: center; }
   html[data-toasts="top"] .toasts { bottom: auto; top: 16px; }
 }
@@ -1900,32 +1904,12 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
 .preset-card .look-pv { height: 40px; }
 
 /* ---------- Phones ----------
-   Remote access brings the app to phones (RemoteAccess.cs). Below 640px: a smaller title, the section tabs in one
-   row you swipe, finger-sized controls, and inputs at 16px so iOS doesn't zoom in on them. Later rules win. */
-@media (max-width: 640px) {
-  body { overflow-wrap: break-word; } /* long paths and file names wrap instead of widening the page */
-  html[data-blocky="on"] .wordmark, .wordmark { font-size: 19px; }
-  .view-nav { flex-wrap: wrap; margin-top: 10px; }
-  /* contain: the row's own width must not widen the page (it scrolls instead) */
-  .nav-tabs { display: flex; position: relative; order: 2; flex: 1 1 100%; min-width: 0; contain: inline-size; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  .nav-tabs::-webkit-scrollbar { display: none; }
-  .nav-tabs button { flex: none; white-space: nowrap; padding: 12px 11px; }
-  .view-nav .nav-tabs button[aria-current="page"]::after { bottom: 0; }
-  .view-nav .nav-right { order: 1; flex: 1 1 100%; flex-wrap: wrap; row-gap: 6px; justify-content: flex-end; margin-left: 0; padding: 0 0 6px; }
-  input[type="search"], input[type="text"], input[type="password"], input[type="number"], select, textarea { font-size: 16px; }
-  .btn { min-height: 40px; }
-  /* Menus: the full width of the screen, finger-sized items, scrolling when longer than the screen. */
-  .menu, .pop { left: 8px !important; right: 8px; width: auto; min-width: 0; max-width: none; max-height: calc(100vh - 16px); overflow-y: auto; }
-  .menu button, .pop button { min-height: 40px; }
-  .tag-opt { min-height: 38px; }
-  /* Rows: names, sides and tags; the file names are left to the PC so more mods fit on the screen. */
-  .row .file { display: none; }
-}
-/* ---------- Phones, part 2: thumbs and a tall screen ----------
-   The section tabs become a bar along the bottom (Mods, Packs, Configs, Server, and More for the rest), the title
-   gives the list its room, menus, pickers and dialogs come up from the bottom as sheets with big rows, and
-   switches, buttons and checkboxes are finger-sized. Desktop-only help (keyboard shortcuts, Quit) is left out. */
-.nav-more, .more-sheet { display: none; }
+   Remote access brings the app to phones (RemoteAccess.cs). Up to 640px wide, or on a touch screen under 500px high
+   (a phone on its side; PHONE in the script asks the same question), the page is laid out for a thumb: the
+   sections are a bar along the bottom (Mods, Packs, Configs, Server, and More for the rest), the header is two short
+   rows, a list's filters wait in a sheet behind one button (filterSheet in the script), and menus, pickers and
+   dialogs come up from the bottom. What only helps with a mouse or keyboard is left out. Later rules win. */
+@media (min-width: 640.02px) and (min-height: 500.02px), (min-width: 640.02px) and (hover: hover) { .ph-only { display: none !important; } } /* made for phones */
 @media (hover: none) {
   html { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .kb-hint { display: none; }
@@ -1941,102 +1925,375 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
   .gopt-ctl .reset { width: 34px; height: 34px; }
   .sort-head { margin: -10px -6px; padding: 10px 6px; }
 }
-@media (max-width: 640px) {
-  :root { --bar-h: calc(58px + env(safe-area-inset-bottom, 0px)); }
-  body { padding-bottom: var(--bar-h); }
-  .wordmark, html[data-blocky="on"] .wordmark { display: none; }
-  .launch .check-bar { padding: 4px 6px 4px 10px; font-size: 13px; }
-  .btn { min-height: 44px; }
-  .toolbar .seg-control button { min-height: 40px; }
+@media (max-width: 640px), (max-height: 500px) and (hover: none) {
+  :root { --bar-h: calc(56px + env(safe-area-inset-bottom, 0px)); --sheet-r: 16px; }
+  html[data-corners="square"] { --sheet-r: 0px; }
+  html[data-corners="slight"] { --sheet-r: 8px; }
+  html[data-corners="extra"] { --sheet-r: 22px; }
+  body { padding-bottom: var(--bar-h); overflow-wrap: break-word; } /* long paths and file names wrap instead of widening the page */
+  .wrap { padding-block: calc(10px + env(safe-area-inset-top, 0px)) 28px; }
+  input[type="search"], input[type="text"], input[type="password"], input[type="number"], select, textarea { font-size: 16px; }
+  .btn { justify-content: center; min-height: 44px; }
+  .card { padding: 14px 12px; }
 
-  /* The tab bar */
-  .nav-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; display: flex; overflow: visible; contain: none;
-    height: var(--bar-h); padding-bottom: env(safe-area-inset-bottom, 0px);
+  /* The header, in two rows: the instance and PLAY, then the pre-launch check (or, while the game runs, its log and
+     Stop). Its wrappers step aside so all of it shares those rows; .launch-row's ::after is the break between them. */
+  .top { display: flex; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  .top :is(.brand-row, .launch, .launch-row) { display: contents; }
+  .top :is(.wordmark, .folder-bar), .view-nav :is(.server-chip, .nav-gear), .view-nav .jobs-btn.idle, .view-nav #jobs-n { display: none; }
+  .launch .inst-btn { order: 1; flex: 1 1 0; min-width: 0; max-width: none; min-height: 48px; }
+  .inst-btn .inst-text { flex: 1 1 0; min-width: 0; }
+  .top .btn.play { order: 2; flex: none; margin-left: 8px; }
+  .launch-row::after { content: ""; order: 3; flex: 0 0 100%; height: 8px; }
+  .launch .check-bar { order: 4; flex: 1 1 0; min-width: 0; max-width: none; min-height: 48px; padding: 3px 4px 3px 12px; gap: 6px; font-size: 14px; }
+  .launch .check-bar .grow { line-height: 1.25; white-space: normal; }
+  .launch .check-bar .btn { min-height: 40px; padding-inline: 12px; font-size: 13.5px; }
+  .game-tools { order: 4; flex: 1 1 200px; flex-direction: row; gap: 8px; min-width: 0; } /* a basis of 0 would fit beside the break, off the screen */
+  .top .btn.play.is-busy { padding-inline: 12px; }
+  .game-tools .btn { flex: 1 1 0; font-size: 14px; }
+  .view-nav { order: 5; flex: none; margin: 0; border: 0; }
+  .view-nav .nav-right { gap: 0; margin: 0; padding: 0; }
+  .view-nav .jobs-btn { justify-content: center; width: 44px; height: 44px; margin-left: 8px; padding: 0; }
+  .top .eyebrow { margin-left: 10px; }
+  .top > .banner { order: 6; flex: 1 1 100%; margin-top: 10px; }
+  .ph-title { margin: 16px 2px 10px; font: 700 21px/1.2 var(--font-display); }
+  .wide-only { display: none !important; }
+  /* A button with words on a wide page and just its icon here */
+  .btn.ico-ph, .launch .check-bar .btn.ico-ph { flex: none; gap: 0; width: 44px; padding-inline: 0; font-size: 0; }
+
+  /* The section tabs, along the bottom: an icon over its name */
+  .nav-tabs { position: fixed; inset: auto 0 0 0; z-index: 35; display: flex; height: var(--bar-h);
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
     background: color-mix(in srgb, var(--surface) 94%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
     border-top: 1px solid var(--line); }
-  .nav-tabs button { flex: 1 1 0; min-width: 0; padding: 0 4px; font-size: 14.5px; text-align: center; }
-  .nav-tabs button[data-view]:not([data-view="mods"]):not([data-view="packs"]):not([data-view="configs"]):not([data-view="server"]) { display: none; }
-  .nav-tabs .nav-more { display: block; }
-  .view-nav .nav-tabs button[aria-current="page"]::after { top: 0; bottom: auto; left: 24%; right: 24%; height: 3px; border-radius: 0 0 3px 3px; }
-  .view-nav { margin-top: 6px; border-bottom: 0; }
-  .view-nav .nav-right { padding-bottom: 0; }
-  /* While a sheet is up it covers the bar (the More sheet sits just above it instead). */
-  body:has(.menu:not([hidden]), .pop:not([hidden]), .pop-menu:not([hidden]), .inst-pop:not([hidden]), #scrim:not([hidden]), #big-scrim:not([hidden])) .nav-tabs { visibility: hidden; }
-  body:has(.menu:not([hidden]), .pop:not([hidden]), .pop-menu:not([hidden]), .inst-pop:not([hidden]), .more-sheet:not([hidden])) { overflow: hidden; }
+  .view-nav .nav-tabs button { display: flex; flex: 1 1 0; flex-direction: column-reverse; align-items: center; justify-content: center; gap: 5px; min-width: 0; padding: 0 2px; font-size: 11.5px; white-space: nowrap; }
+  .view-nav .nav-tabs button[data-view]:not([data-view="mods"], [data-view="packs"], [data-view="configs"], [data-view="server"]) { display: none; }
+  .view-nav .nav-tabs button[aria-current="page"] { color: var(--accent-fg); }
+  .view-nav .nav-tabs button[aria-current="page"]::after { top: -1px; bottom: auto; left: 22%; right: 22%; height: 3px; border-radius: 0 0 3px 3px; }
+  .tab-ic { position: relative; }
+  .tab-ic svg { display: block; width: 22px; height: 22px; }
+  .tab-ic .dot { position: absolute; top: -2px; right: -6px; box-shadow: 0 0 0 2px var(--surface); }
+  /* What the app is busy with runs along the top edge of the bar */
+  .jobbar { position: fixed; inset: auto 0 var(--bar-h) 0; z-index: 36; margin: 0; }
 
-  /* More: the other sections, two to a row, just above the bar */
-  .more-sheet:not([hidden]) { position: fixed; left: 0; right: 0; bottom: var(--bar-h); z-index: 34; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-    padding: 16px 12px 12px; background: var(--raised); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0;
-    box-shadow: 0 0 0 100vmax var(--scrim), 0 -8px 24px rgba(0, 0, 0, 0.3); }
-  .more-sheet button { min-height: 54px; padding: 8px 14px; font: 600 15px/1.2 var(--font-body); text-align: left; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
-  .more-sheet button[aria-current="page"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
-  .more-sheet .k { display: block; margin-top: 3px; font: 400 12px/1.2 var(--font-body); color: var(--muted); }
-
-  /* Sheets: menus and pickers come up from the bottom, full width, over a dimmed page */
-  .menu:not([hidden]), .pop:not([hidden]), .pop-menu:not([hidden]), .inst-pop:not([hidden]) {
+  /* Sheets: menus, pickers and filters come up from the bottom, full width, over a dimmed page. While one is up it
+     covers the tab bar; More, which belongs to the bar, sits just above it. */
+  html :is(.menu, .pop, .pop-menu, .inst-pop, .filt-sheet):not([hidden]) {
     position: fixed !important; inset: auto 0 0 0 !important; width: auto !important; min-width: 0 !important; max-width: none !important;
-    max-height: 82vh; overflow-y: auto; overscroll-behavior: contain; z-index: 60;
-    border-width: 1px 0 0; border-radius: 16px 16px 0 0; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    max-height: 82vh; max-height: 82dvh; overflow-y: auto; overscroll-behavior: contain; z-index: 60;
+    border-width: 1px 0 0; border-radius: var(--sheet-r) var(--sheet-r) 0 0; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     box-shadow: 0 0 0 100vmax var(--scrim), 0 -8px 24px rgba(0, 0, 0, 0.3); }
+  body:has(:is(.menu, .pop, .pop-menu, .inst-pop, .filt-sheet, .scrim):not([hidden])) .nav-tabs { visibility: hidden; }
+  body:has(:is(.menu, .pop, .pop-menu, .inst-pop, .filt-sheet, .more-sheet):not([hidden])) { overflow: hidden; }
+  /* A blurred panel would hold the sheet inside itself */
+  html :is(.card, .panel, .gopt-sec):has(.pop-menu:not([hidden])) { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .menu-head { padding: 12px 12px 10px; font-size: 14px; }
   .menu-actions button, .pop-menu button, .pop button { min-height: 48px; font-size: 15.5px; }
+  .pop-menu button { align-content: center; }
+  .pop-menu .k { font-size: 12.5px; }
   .tag-opt { min-height: 46px; font-size: 15px; }
   .tag-opt .box { width: 20px; height: 20px; }
   .tag-options { max-height: none; }
+  .inst-foot { display: grid; grid-template-columns: 1fr 1fr; }
+  .inst-foot > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+  /* More: the other sections, two to a row */
+  .more-sheet:not([hidden]) { position: fixed; inset: auto 0 var(--bar-h) 0; z-index: 34; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    padding: 14px 12px 12px; background: var(--raised); border-top: 1px solid var(--line); border-radius: var(--sheet-r) var(--sheet-r) 0 0;
+    box-shadow: 0 0 0 100vmax var(--scrim), 0 -8px 24px rgba(0, 0, 0, 0.3); }
+  .more-sheet button { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 54px; padding: 6px 14px; font: 600 15px/1.2 var(--font-body); text-align: left; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+  .more-sheet button svg { width: 22px; height: 22px; color: var(--muted); }
+  .more-sheet button[aria-current="page"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+  .more-sheet button[aria-current="page"] svg { color: var(--accent-fg); }
+  .more-sheet .wide { grid-column: 1 / -1; }
+  .more-sheet .k { display: block; margin-top: 3px; overflow: hidden; font: 400 12.5px/1.2 var(--font-body); color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Filters: the head and the button stay put while what's between scrolls */
+  html .filt-sheet:not([hidden]) { display: flex; flex-direction: column; max-height: 88vh; max-height: 88dvh; padding: 0; overflow: hidden; background: var(--raised); border-style: solid; border-color: var(--line); }
+  .filt-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 8px; }
+  .filt-head h2 { margin: 0; font: 700 18px/1.25 var(--font-display); }
+  .filt-head .linkish { min-height: 36px; padding: 0 4px; font-size: 14.5px; }
+  .filt-head .linkish:disabled { visibility: hidden; }
+  .filt-sheet:focus { outline: none; }
+  .filt-body { flex: 0 1 auto; min-height: 0; padding: 0 16px 14px; overflow-y: auto; overscroll-behavior: contain; }
+  .filt-foot { padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
+  .filt-foot .btn { width: 100%; min-height: 48px; font-size: 16px; }
+  .filt-row { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+  .filt-row:has(> [hidden]:nth-child(2)) { display: none; }
+  .filt-row > .fl { flex: 1 1 90px; font-size: 14.5px; font-weight: 600; }
+  .filt-row > select { flex: 0 1 220px; min-width: 0; max-width: none; min-height: 44px; padding: 5px 10px; background: var(--surface); }
+  .filt-row > .flip { flex: none; width: 44px; padding: 0; font-size: 12px; }
+  .filt-row.stack { display: block; padding: 8px 0; }
+  .filt-row.stack > .fl { display: block; margin-bottom: 8px; }
+  .filt-body .seg-control { display: flex; }
+  .filt-body .seg-control button { flex: 1 1 auto; min-height: 42px; font-size: 14px; }
+  .filt-body .show-shared { display: flex; align-items: center; gap: 6px; min-height: 48px; margin: 0; padding: 0; font: 600 14.5px/1.2 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--ink); }
+  .filt-body .show-shared .k { font-size: 13px; color: var(--muted); }
+  .filt-body .show-shared input { order: 2; width: 22px; height: 22px; margin: 0 0 0 auto; }
+  .filt-body .side-col { position: static; margin: 0 !important; max-height: none !important; overflow: visible; }
+  html .filt-body .panel { padding: 12px 0; background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .filt-body .panel .fold { display: none; }
+  .filt-body .section-label { margin-bottom: 10px; }
+  .filt-body .side-legend { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 8px; }
+  .filt-body .legend-item { background: var(--surface); border-color: var(--line); }
+  .filt-body .side-col .tag-grid { grid-template-columns: 1fr 1fr; }
+  .filt-body .tag-card { align-content: center; min-height: 44px; }
+  .filt-body .tag-group, .filt-body .tag-pin-sep { grid-column: 1 / -1; }
+  .filt-body .feat-side { position: static; max-height: none; margin: 0; }
+  .filt-body .bf-item { align-items: center; min-height: 42px; font-size: 14.5px; }
 
   /* Dialogs: the same, with big full-width buttons (the main one on top) */
   .scrim { place-items: end stretch; padding: 0; }
-  #scrim .dialog, .scrim > .dialog { width: 100%; max-height: 88vh; border-width: 1px 0 0; border-radius: 16px 16px 0 0;
-    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+  html .scrim > .dialog { width: 100%; max-height: 88vh; max-height: 88dvh; border-width: 1px 0 0; border-radius: var(--sheet-r) var(--sheet-r) 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
   .dialog .actions { flex-direction: column-reverse; align-items: stretch; }
-  .dialog .actions .btn { width: 100%; min-height: 48px; font-size: 16px; }
+  .dialog .actions .btn { width: 100%; min-height: 48px; margin: 0; font-size: 16px; }
+  /* Windows (Add mods, a mod's details, tags) take the whole screen */
+  .drawer.modal { border: 0; box-shadow: none; }
+  .drawer-head, .det-head { padding: calc(12px + env(safe-area-inset-top, 0px)) 8px 10px 16px; }
+  .drawer-close { width: 44px; height: 44px; }
+  .det-head .drawer-close, .drawer-head .drawer-close { align-self: center; }
+  .dialog .dialog-head .drawer-close { margin: -8px -8px -8px 0; }
+  .dialog .scroll { margin-inline: -16px; padding-inline: 16px; }
+  #big-body > * { margin-block: 12px; }
+  .tag-item .tdesc.empty { padding: 0; }
+  .det-tabs { padding: 0 6px; overflow-x: auto; scrollbar-width: none; }
+  .det-tabs::-webkit-scrollbar { display: none; }
+  .det-tabs button { flex: 1 0 auto; min-height: 44px; padding-inline: 10px; white-space: nowrap; }
+  .det-tabs button[aria-selected="true"]::after { bottom: 0; }
+  .det-body { padding: 14px 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
+  .results { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .drawer-search { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 16px 12px; }
+  .drawer-search > * { min-width: 0; max-width: none !important; min-height: 44px; }
+  .drawer-search > :is(#search-source, input) { grid-column: 1 / -1; }
+  .drawer-search .seg-control { display: flex; }
+  .drawer-search .seg-control button { flex: 1 1 0; }
+  .drawer-foot { padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  /* What the pre-launch check found: the words across the screen, the buttons under them */
+  .issue { grid-template-columns: auto minmax(0, 1fr); padding: 12px 0; font-size: 14px; }
+  .issue > .row-actions { grid-column: 1 / -1; order: 1; margin-top: 6px; }
+  pre.game-log { height: calc(88vh - 350px); height: calc(88dvh - 350px); min-height: 150px; } /* the log scrolls, not the sheet around it */
 
   /* Sheets slide up from the bottom edge, like a phone's own */
-  html[data-anim="on"] :is(.menu, .pop, .pop-menu, .inst-pop, .more-sheet):not([hidden]),
+  html[data-anim="on"] :is(.menu, .pop, .pop-menu, .inst-pop, .more-sheet, .filt-sheet):not([hidden]),
   html[data-anim="on"] .scrim:not([hidden]) > .dialog { animation: sheet-up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
   /* Notices sit above the bar, across the screen */
   .toasts { left: 12px; right: 12px; justify-items: stretch; max-width: none; }
   .toast { max-width: none; }
+  body:has(:is(.scrim, .menu, .pop, .pop-menu, .inst-pop, .more-sheet, .filt-sheet):not([hidden])) .toasts { top: calc(10px + env(safe-area-inset-top, 0px)); bottom: auto; } /* clear of what comes up from the bottom */
 
-  /* Sub-tabs (Shared, Packs, Features, Server) in one row you swipe, instead of wrapping into ragged rows */
-  .seg-control.subnav, .srv-tabs { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  /* Sub-tabs (Shared, Packs, Features, Server) in one row that runs off the edge of the screen when there's more */
+  .seg-control.subnav, .srv-tabs { display: flex; flex-wrap: nowrap; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
   .seg-control.subnav::-webkit-scrollbar, .srv-tabs::-webkit-scrollbar { display: none; }
-  .seg-control.subnav > *, .srv-tabs > * { flex: none; }
-  .seg-control.subnav button { min-height: 40px; padding-inline: 12px; }
-  /* The selection bar: what's picked, then its buttons in one row you swipe, just above the tab bar */
-  .selection-bar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 8px 8px 8px 12px; }
-  .toolbar .selection-bar { left: 0; right: 0; bottom: var(--bar-h, 0px); width: auto; max-width: none; transform: none; border-width: 1px 0 0; border-radius: 14px 14px 0 0; }
+  .seg-control.subnav { background: none; border: 0; border-radius: 0; }
+  .seg-control.subnav > button { flex: 1 0 auto; min-height: 42px; padding-inline: 12px; font-size: 14px; background: var(--surface); border: 1px solid var(--line); border-left-width: 0; }
+  .seg-control.subnav > button:first-child { border-left-width: 1px; border-radius: var(--radius) 0 0 var(--radius); }
+  .seg-control.subnav > button:last-child { border-right: 1px solid var(--line); border-radius: 0 var(--radius) var(--radius) 0; }
+  .seg-control.subnav > button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 24%, var(--surface)); }
+  .seg-control.subnav > .seg-sep { flex: none; width: 8px; margin: 0; background: none; }
+  .srv-tabs > * { flex: none; }
+  .srv-tabs button { min-height: 44px; }
+
+  /* ---- The lists: a search box with Filters beside it, then how many are on and off, then the rows ---- */
+  .toolbar { gap: 8px; padding-block: 8px; }
+  .toolbar .search, .feat-toolbar .search { flex: 1 1 0; min-width: 0; }
+  .toolbar .search input { min-height: 44px; }
+  .toolbar .count-label { display: none; }
+  .filt-btn { gap: 7px; }
+  .filt-btn svg { width: 18px; height: 18px; opacity: 0.8; }
+  .filt-btn .k:empty { display: none; }
+  .filt-btn .k { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin: -3px -3px -3px 0; padding: 0 5px; font: 700 12px/1 var(--font-body); color: var(--accent-ink); background: var(--accent); border-radius: 10px; }
+  .list { position: relative; margin-top: 2px; }
+  .list-head, .feat-list .list-head { grid-template-columns: 24px minmax(0, 1fr); min-height: 50px; padding-block: 0; }
+  .list-head > :not(:has(> .check)) { display: none; }
+  .list-line { position: absolute; top: 0; left: 46px; right: 0; display: flex; align-items: center; height: 50px; padding-right: 10px; overflow-x: auto; scrollbar-width: none; }
+  .list-line::-webkit-scrollbar { display: none; }
+  .is-biomes .list-line { left: 12px; }
+  .list-line .seg-control { flex: none; flex-wrap: nowrap; }
+  .list-line > * + * { margin-left: 12px; }
+  .list-line .seg-control button { min-height: 34px; padding-inline: 10px; font-size: 13.5px; }
+  .row { padding: 10px 12px; }
+  .check { position: relative; }
+  .check::before { content: ""; position: absolute; inset: -10px; } /* a finger is wider than the box */
+  .row .mod-name, .pack-row .result-title { position: relative; }
+  .row .mod-name::before, .pack-row .result-title::before { content: ""; position: absolute; inset: -8px -4px; }
+
+  /* The Mods page: getting mods and updating them side by side, on no panel of their own */
+  html:root .mods-bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .mods-bar :is(.mb-group, .mr-actions) { display: contents; }
+  .mods-bar .split, .mods-bar #mr-check { flex: 1 1 0; min-width: 0; }
+  .mods-bar .split > #open-search { flex: 1 1 auto; }
+  .mods-bar .split-caret { width: 42px; }
+  .mods-bar #mr-check { padding-inline: 8px; }
+  .mods-bar #mr-update-all { order: 1; flex: 1 1 0; }
+  .mods-bar:has(#mr-update-all:not([hidden])) #mr-check { order: 2; flex: none; width: 44px; gap: 0; padding-inline: 0; font-size: 0; }
+  .mods-bar:has(#mr-update-all:not([hidden])) #mr-check svg { width: 17px; height: 17px; }
+  .mods-bar .mr-status { order: 3; flex: 1 1 100%; }
+  .mods-bar .mr-status:is(:empty, .unchecked), .mods-bar #open-presets, .mods-bar .target:not(:has(.target-form:not([hidden]))) { display: none; }
+  .mods-bar .target { order: 4; flex: 1 1 100%; }
+  .mods-bar .target-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+  .mods-bar .target-form select { min-height: 44px; }
+  .mods-gap, #side-control { display: none; }
+  .lib-note { margin: 12px 2px 6px; }
+  .mods-layout { display: block; }
+  #view-mods .toolbar { gap: 8px; }
+  #list-tools { display: contents; }
+  #forget-missing { order: 1; flex: 1 1 100%; }
+  #view-mods .active { order: 2; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+  #view-mods .active::-webkit-scrollbar { display: none; }
+  #view-mods .active.seen { display: none; } /* only the search or On/Off, which show for themselves */
+  .active > * { flex: none; }
+  .pill { min-height: 32px; font-size: 13px; }
+
+  /* A mod's row: its name and what it is, then where it installs, its tags, an update and the menu */
+  html:not([data-list="tiles"]) #rows .row { grid-template-columns: auto auto minmax(0, 1fr) auto 44px; grid-template-areas: "check name name name sw" "check slots chips upd more"; gap: 4px 0; align-items: center; padding: 10px 4px 7px 12px; contain-intrinsic-size: auto 90px; }
+  html:not([data-list="tiles"]) #rows .c-actions { display: contents; }
+  html:not([data-list="tiles"]) #rows .c-check { align-self: start; padding: 6px 10px 0 0; }
+  #rows .c-name { align-items: center; }
+  /* The marks sit beside the name, or under it when both don't fit on a line */
+  html:not([data-list="tiles"]) #rows .c-name-text { flex: 1 1 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; }
+  #rows .mod-name { flex: 0 1 auto; min-width: 0; font-size: 15px; line-height: 1.25; text-align: left; }
+  #rows .file-line { order: 1; flex-wrap: nowrap; gap: 6px; margin: 0; }
+  #rows .desc-line { order: 2; flex: 1 1 100%; min-width: 0; margin-top: 0; font-size: 13px; }
+  #rows .file, #rows .mark.labeled > span, .c-chips .none { display: none; }
+  #rows .mark svg { width: 15px; height: 15px; }
+  #rows .mark.labeled { margin: -10px -4px; padding: 10px 4px; }
+  #rows .c-slots { margin: 0 8px 0 calc(var(--icon) + 10px); }
+  #rows .c-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent); padding-right: 16px; }
+  #rows .c-chips::-webkit-scrollbar { display: none; }
+  #rows .chip { flex: none; }
+  html[data-icons="off"] #rows .c-slots { margin-left: 10px; }
+  html[data-col-side="off"] #rows .c-chips { margin-left: calc(var(--icon) + 10px); }
+  html[data-icons="off"][data-col-side="off"] #rows .c-chips { margin-left: 10px; }
+  #rows .act { justify-self: center; }
+  #rows .act.sw-btn { grid-area: sw; width: 44px; height: 44px; margin: -4px 0; }
+  #rows .act.delete { display: none; } /* in the row's menu */
+  #rows .act.more-btn { grid-area: more; width: 44px; height: 40px; margin: -8px 0; }
+  #rows .act.upd { grid-area: upd; display: inline-flex; align-items: center; gap: 5px; width: auto; height: 30px; margin: -3px 0; padding: 0 10px 0 8px; font: 600 12.5px/1 var(--font-body); color: var(--accent-fg); background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); border-radius: var(--radius); }
+  #rows .act.upd svg { width: 14px; height: 14px; }
+  html[data-list="tiles"] #rows .act.upd > span { display: none; }
+
+  /* What's selected, with Clear in its corner and its buttons in one row you swipe, just above the tab bar */
+  .selection-bar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px 0 8px 12px; }
+  .selection-bar.is-empty { padding-right: 12px; }
+  .toolbar .selection-bar { inset: auto 0 var(--bar-h) 0; width: auto; max-width: none; transform: none; border-width: 1px 0 0; }
+  html .toolbar .selection-bar { border-radius: var(--sheet-r) var(--sheet-r) 0 0; }
   html[data-anim="on"] .toolbar .selection-bar { animation: none; }
-  body:has(.view:not([hidden]) .toolbar .selection-bar:not([hidden])) { --toast-up: 92px; }
-  .selection-bar .sel-actions, .toolbar .selection-bar .sel-actions { flex-wrap: nowrap; margin: 0; overflow-x: auto; scrollbar-width: none; }
+  body:has(.view:not([hidden]) .toolbar .selection-bar:not([hidden])) { --toast-up: 96px; }
+  .selection-bar .sel-count { padding: 5px 80px 5px 0; }
+  .selection-bar .sel-actions, .toolbar .selection-bar .sel-actions { flex-wrap: nowrap; gap: 6px; margin: 0; padding-right: 12px; overflow-x: auto; scrollbar-width: none; }
   .selection-bar .sel-actions::-webkit-scrollbar { display: none; }
   .selection-bar .sel-actions > * { flex: none; }
+  .selection-bar .sel-actions > .linkish:last-child { position: absolute; top: 3px; right: 4px; min-height: 40px; padding: 0 12px; font-size: 14.5px; }
+  .selection-bar .sel-actions .icon-btn { display: inline-flex; width: auto; padding-inline: 12px; }
 
-  /* The header in two rows: the instance and PLAY, then the jar count, what's going on and Settings */
-  .top { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
-  .top > * { grid-column: 1 / -1; }
-  .top > .folder-bar { grid-column: 1; grid-row: 2; margin: 0; padding: 0; }
-  .top > .view-nav { grid-column: 2; grid-row: 2; }
-  .folder-bar .folder-path, .folder-bar #open-game-folder { display: none; }
-  .folder-bar .folder-actions { margin: 0; }
-  .folder-bar #refresh { width: 42px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
-  .folder-bar #refresh svg { width: 16px; height: 16px; }
-  .mods-bar .get-label, .mods-bar .mr-status.unchecked, .folder-bar .folder-stats, .set-nav .set-group, .c-chips .none { display: none; }
-  .view-nav .nav-right { flex-wrap: nowrap; padding: 0; }
-  #view-mods .toolbar .sort-pick { flex: 1 1 60px; width: 60px; min-width: 0; }
+  /* The Server page */
+  .srv-head { padding: 12px; }
+  .srv-pick { flex: 0 1 auto; min-width: 0; }
+  .srv-facts { flex: 1 1 100%; }
+  .srv-actions { flex: 1 1 100%; margin: 0; }
+  .srv-actions .btn:not([aria-haspopup]) { flex: 1 1 auto; }
+  .kv.ways-in { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .kv.ways-in dd { margin-bottom: 10px; line-height: 1.45; }
+  .copy-addr { flex: none; min-height: 30px; margin-left: 10px; padding: 0 10px; font-size: 12.5px; white-space: nowrap; }
 
-  /* Sides and Tags side by side while folded; an open one takes the whole row */
-  .mods-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .mods-layout > * { grid-column: 1 / -1; margin: 0 !important; }
-  .mods-layout > .side-left { grid-column: 1; }
-  .mods-layout > .side-right { grid-column: 2; }
-  .mods-layout > .side-left:has(.panel:not(.folded)), .mods-layout > .side-right:has(.panel:not(.folded)) { grid-column: 1 / -1; }
-  .side-col .panel.folded .btn { display: none; }
+  /* Features and Key Binds */
+  .feat-lead { margin-bottom: 4px; }
+  .feat-layout { display: block; }
+  .feat-notes:not(:empty) { margin-block: 6px 10px; }
+  .feat-list .feat-row, .keys-list .row { column-gap: 10px; }
+  .keys-list .row { grid-template-columns: 24px minmax(0, 1fr) fit-content(140px); grid-template-areas: none; }
+  .keys-row .key-chip { min-height: 36px; padding-inline: 10px; }
+  .kb-card { padding: 8px 12px; overflow: visible; }
+  .kb-card.kb-closed > :not(.kb-bar) { display: none; }
+  .kb-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13.5px; line-height: 1.35; color: var(--muted); }
+  .kb-bar .btn { flex: none; }
+  .kb-bar strong { display: block; margin-bottom: 3px; font-size: 16px; color: var(--ink); }
+  .kb-bar .hint { line-height: 1.35; }
+  .kb-scroll { margin: 10px -12px 0; padding: 2px 12px 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .kb-scroll::-webkit-scrollbar { display: none; }
+  .kb-row { min-height: 40px; }
+  .kb-scroll .kb-key { height: 40px; font-size: 12px; }
+  .kb-scroll .kb-key.long { font-size: 10px; }
+  html .kb-card.kb-capturing { position: fixed; inset: auto 0 0 0; z-index: 60; margin: 0; padding: 14px 12px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--raised); border-width: 1px 0 0; border-radius: var(--sheet-r) var(--sheet-r) 0 0; box-shadow: 0 0 0 100vmax var(--scrim), 0 -8px 24px rgba(0, 0, 0, 0.3); }
+  body:has(.kb-capturing) { overflow: hidden; }
+  body:has(.kb-capturing) :is(.nav-tabs, #keys-notes .warnbox) { visibility: hidden; }
+  html[data-anim="on"] .kb-card.kb-capturing { animation: sheet-up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
-  /* Folded panels: one slim line each, so the list starts sooner */
-  .panel.folded { padding: 6px 8px 6px 12px; }
-  .panel.folded .btn { min-height: 36px; padding-block: 4px; }
+  /* Packs */
+  .packs-where:not(:has(select, .linkish)) { display: none; }
+  .packs-where code, .packs-where > span { display: none; }
+  .packs-where select { flex: 1 1 100%; min-width: 0; min-height: 44px; }
+  .row-actions .btn { flex: 1 1 calc(50% - 4px); }
+  .row-actions > :empty { display: none; }
+  .pack-toolbar { margin-top: 0; }
+  .pack-toolbar .tb-break { order: 1; flex: 0 0 100%; margin-top: -8px; } /* what's below the search box starts a line of its own */
+  .pack-toolbar :is(#packs-all, #packs-show, .count-label) { order: 1; }
+  .pack-toolbar #packs-all { margin-right: 4px; }
+  .pack-toolbar #packs-show { flex-wrap: nowrap; }
+  .pack-toolbar .count-label { display: block; margin-left: auto; }
+  .pack-toolbar .pack-selslot { order: 2; }
+  .pack-row { grid-template-columns: 24px 40px minmax(0, 1fr) 44px; grid-template-rows: auto 1fr; gap: 0 10px; align-items: start; padding: 12px 0 8px; }
+  .pack-row > .check { grid-row: 1; margin-top: 8px; }
+  .pack-row > .pack-icon { grid-row: 1; }
+  .pack-row > :nth-child(3) { grid-row: 1 / span 2; }
+  .pack-state { grid-column: 4; grid-row: 1; justify-content: center; }
+  .pack-actions { display: contents; }
+  .pack-actions > .act:not(.more-btn) { display: none; } /* in the row's menu */
+  .pack-actions > .more-btn { grid-column: 4; grid-row: 2; align-self: end; justify-self: center; opacity: 1; }
+  .pack-actions > .btn { grid-column: 3; grid-row: 3; justify-self: start; min-height: 38px; margin-top: 8px; padding-inline: 14px; font-size: 13.5px; }
+
+  /* Configs: the list or a file, one at a time */
+  .cfg-side { max-height: none; }
+  .cfg-files { overflow: visible; }
+  .cfg-file { min-height: 44px; font-size: 13.5px; }
+  .cfg-wrap:not(.reading) .cfg-main, .cfg-wrap.reading .cfg-side { display: none; }
+  .cfg-group { margin-top: 8px; }
+  .cfg-back { min-height: 40px; margin-right: calc(100% - 130px); padding-inline: 12px 14px; }
+
+  /* A setting's control sits under its words, at the start of the line */
+  .gopt-row:not(.is-bool, .is-wide-ctl) > .gopt-ctl { justify-content: flex-start; }
+
+  /* An author's page in Add mods, and their name anywhere, big enough for a finger */
+  .search-author { gap: 4px 16px; padding: 6px 16px 12px; }
+  .search-author .sa-who { flex: 1 1 0; min-width: 80px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* the title has it in full */
+  .search-author .seg-control { order: 1; flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .search-author .seg-control::-webkit-scrollbar { display: none; }
+  .search-author .seg-control button { flex: 1 0 auto; min-height: 40px; padding-inline: 8px; font-size: 13.5px; }
+  .search-author .linkish { min-height: 36px; font-size: 14px; }
+  .search-empty > .btn { width: 100%; min-height: 48px; font-size: 16px; }
+  button.result-author { position: relative; }
+  button.result-author::before { content: ""; position: absolute; inset: -11px -6px; }
+  .sa-others .btn { min-height: 44px; }
+
+  .set-nav .set-group { display: none; }
+}
+/* A phone on its side: the header in one row, a slimmer bar with each name beside its icon, and everything clear of the notch */
+@media (min-width: 640.02px) and (max-height: 500px) and (hover: none) {
+  :root { --bar-h: calc(44px + env(safe-area-inset-bottom, 0px)); --gutter: 16px; --edge-l: max(16px, env(safe-area-inset-left, 0px)); --edge-r: max(16px, env(safe-area-inset-right, 0px)); }
+  .wrap { max-width: none; padding-inline: var(--edge-l) var(--edge-r); }
+  .launch .inst-btn { order: 0; }
+  .launch .check-bar, .game-tools { order: 1; margin-left: 8px; }
+  .launch-row::after { display: none; }
+  .top .btn.play { min-width: 132px; height: 48px; }
+  .nav-tabs { padding-inline: var(--edge-l) var(--edge-r); }
+  .view-nav .nav-tabs button { flex-direction: row-reverse; gap: 8px; font-size: 13px; }
+  .tab-ic svg { width: 20px; height: 20px; }
+  .more-sheet:not([hidden]) { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-inline: var(--edge-l) var(--edge-r); }
+  html :is(.menu, .pop, .pop-menu, .inst-pop, .filt-sheet):not([hidden]) { inset: auto var(--edge-r) 0 var(--edge-l) !important; border-width: 1px 1px 0; }
+  html .scrim > .dialog { max-width: none; padding-inline: var(--edge-l) var(--edge-r); }
+  html .dialog .scroll { margin-inline: calc(-1 * var(--edge-l)) calc(-1 * var(--edge-r)); padding-inline: var(--edge-l) var(--edge-r); }
+  html .filt-body .side-col { display: block; }
+  .selection-bar { padding-left: var(--edge-l); }
+  .selection-bar .sel-actions, .toolbar .selection-bar .sel-actions { padding-right: var(--edge-r); }
+  .selection-bar .sel-actions > .linkish:last-child { right: calc(var(--edge-r) - 12px); }
+  .drawer-scrim.centered { padding: 0; }
+  .drawer.modal { width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; padding-inline: calc(var(--edge-l) - 16px) calc(var(--edge-r) - 16px); }
+  .drawer-search { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .drawer-search > :is(#search-source, input) { grid-column: span 2; }
+  html .kb-card.kb-capturing { max-height: 100vh; max-height: 100dvh; padding-inline: var(--edge-l) var(--edge-r); overflow-y: auto; }
+  .kb-row { min-height: 34px; }
+  .kb-scroll .kb-key { height: 34px; }
 }
 </style>
 </head>
@@ -2070,7 +2327,7 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
       <button type="button" data-view="server">Server</button>
       <button type="button" data-view="snapshots">Snapshots</button>
       <button type="button" data-view="cleanup">Cleanup</button>
-      <button type="button" class="nav-more" id="nav-more" aria-haspopup="dialog" aria-expanded="false" aria-controls="more-sheet">More</button>
+      <button type="button" class="ph-only" id="nav-more" aria-haspopup="dialog" aria-expanded="false" aria-controls="more-sheet">More</button>
       </span>
       <span class="nav-right">
         <span class="jobs-wrap" id="jobs-wrap" hidden>
@@ -2102,6 +2359,8 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
 
   <div class="notice" id="notice" role="alert" hidden></div>
   <div class="crash-banner" id="crash-banner" role="region" aria-label="Last crash" hidden></div>
+  <!-- Phones: which section this is, for the ones the bottom bar only shows as More (setView). -->
+  <h2 class="ph-title ph-only" id="ph-title" hidden></h2>
 
   <section class="view" id="view-mods" aria-label="Mods">
     <div class="mods-bar">
@@ -2112,7 +2371,7 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
         <button class="btn primary split-caret" type="button" id="add-more" aria-haspopup="menu" aria-expanded="false" aria-label="More ways to add mods"><span data-icon="chev" data-size="13"></span></button>
         <div class="pop-menu" id="add-menu" role="menu" hidden>
           <button type="button" role="menuitem" data-add="search">Search for mods<span class="k">Modrinth and CurseForge together</span></button>
-          <button type="button" role="menuitem" data-add="files">Add .jar or .zip files…<span class="k">or drop them on the window</span></button>
+          <button type="button" role="menuitem" data-add="files">Add .jar or .zip files…<span class="k" id="add-files-k">or drop them on the window</span></button>
           <button type="button" role="menuitem" data-add="pack">Import a modpack…<span class="k">.mrpack or CurseForge .zip, as a new instance</span></button>
           <hr>
           <button type="button" role="menuitem" data-browse="https://modrinth.com/mods">Browse modrinth.com</button>
@@ -2146,7 +2405,7 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
       </span>
     </div>
     </div>
-    <div style="height:16px"></div>
+    <div class="mods-gap"></div>
 
     <p class="lib-note" id="lib-note" hidden>Mods that other mods need. The <strong>library</strong> tag moves a mod here.</p>
 
@@ -2185,6 +2444,9 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
       <div class="split" id="tb-more-wrap">
         <button class="btn icon-btn" id="tb-more" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="More list tools" title="More"><span data-icon="dots"></span></button>
         <div class="pop-menu right" id="tb-menu" role="menu" hidden>
+          <button class="ph-only" type="button" role="menuitem" id="tb-presets">Presets…<span class="k">saved sets of which mods are on</span></button>
+          <button class="ph-only" type="button" role="menuitem" id="tb-target">Minecraft version…<span class="k" id="tb-target-k"></span></button>
+          <hr class="ph-only">
           <button type="button" role="menuitem" id="show-missing">Not in folder<span class="k" id="missing-k"></span></button>
           <button type="button" role="menuitem" id="copy">Copy filenames</button>
           <button type="button" role="menuitem" id="copy-list">Copy mod list with links<span class="k">the mods shown, for sharing</span></button>
@@ -2199,6 +2461,7 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
   </div>
 
   <div class="list" role="table" aria-label="Mods" aria-multiselectable="true">
+    <div class="list-line ph-only" id="mods-line" role="presentation"></div>
     <div class="list-head" role="row">
       <span role="columnheader"><button class="check" type="button" id="select-all" role="checkbox" aria-checked="false" aria-label="Select all shown mods"></button></span>
       <span role="columnheader" id="sort-name-col"><button class="sort-head" type="button" id="sort-name" title="Sort by name">Mod <span class="arrow" aria-hidden="true"></span></button>
@@ -2252,6 +2515,7 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
       <div class="selection-bar" id="feat-selbar" role="region" aria-label="Selected features" hidden></div>
     </div>
     <div class="list feat-list" id="feat-list" role="table" aria-label="Features" aria-multiselectable="true">
+      <div class="list-line ph-only" id="feat-line" role="presentation"></div>
       <div class="list-head" role="row" id="feat-head"></div>
       <div id="feat-rows" role="rowgroup"></div>
       <div class="empty" id="feat-empty" hidden>
@@ -2288,6 +2552,7 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
       <div class="packs-status" id="packs-status"></div>
       <!-- Like the Features list: search, on/off, sort, then the selection bar, all sticking to the top. -->
       <div class="toolbar feat-toolbar pack-toolbar" id="packs-tools" role="search" hidden>
+        <span class="tb-break ph-only"></span>
         <button class="check" type="button" id="packs-all" role="checkbox" aria-checked="false"></button>
         <label class="search">
           <span data-icon="search" data-size="15"></span>
@@ -2432,7 +2697,7 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
 
   <!-- Configs: the config folders as settings pages (ConfigEditor.cs). -->
   <section class="view" id="view-configs" aria-label="Configs" hidden>
-    <div class="cfg-wrap">
+    <div class="cfg-wrap" id="cfg-wrap">
       <aside class="card cfg-side">
         <input id="cfg-find" type="search" placeholder="Find a mod, file or setting" aria-label="Find a mod, file or setting" autocomplete="off" spellcheck="false">
         <div class="hint" id="cfg-count"></div>
@@ -2444,7 +2709,7 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
 
   <!-- Key binds: the controls in options.txt, Minecraft's and the mods' (KeyBinds.cs). -->
   <section class="view" id="view-keys" aria-label="Key Binds" hidden>
-    <p class="lead feat-lead">Click a key to see what's on it. To change a bind, click its key below, then press the new one.</p>
+    <p class="lead feat-lead" id="keys-lead">Click a key to see what's on it. To change a bind, click its key below, then press the new one.</p>
     <div class="feat-notes" id="keys-notes"></div>
     <div class="card kb-card" id="keys-board"></div>
     <div class="toolbar feat-toolbar" role="search">
@@ -2459,6 +2724,7 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
       <div class="selection-bar" id="keys-selbar" role="region" aria-label="Selected key binds" hidden></div>
     </div>
     <div class="list keys-list" id="keys-list" role="table" aria-label="Key binds" aria-multiselectable="true">
+      <div class="list-line ph-only" id="keys-line" role="presentation"></div>
       <div class="list-head" role="row" id="keys-head"></div>
       <div id="keys-rows" role="rowgroup"></div>
       <div class="empty" id="keys-empty" hidden>
@@ -2486,13 +2752,13 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
     <button class="btn primary" type="button" id="new-instance">New instance…</button>
     <button class="btn" type="button" id="always-mods" title="Mods, packs and settings shared across instances">Shared…</button>
     <button class="btn pc-only" type="button" id="choose-folder">Other mods folder…</button>
-    <button class="btn" type="button" id="open-prism">Open launcher</button>
+    <button class="btn pc-only" type="button" id="open-prism">Open launcher</button>
   </div>
 </div>
 
 <div class="menu" id="menu" role="dialog" aria-label="Mod actions and tags" hidden></div>
 <!-- Phones: the sections that don't fit in the bottom tab bar (see the More button). -->
-<div class="more-sheet" id="more-sheet" role="dialog" aria-label="More sections" hidden></div>
+<div class="more-sheet ph-only" id="more-sheet" role="dialog" aria-label="More sections" hidden></div>
 
 <div class="scrim" id="scrim" hidden>
   <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-body">
@@ -2571,7 +2837,7 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
         <button type="button" data-src="modrinth" aria-pressed="false">Modrinth</button>
         <button type="button" data-src="curseforge" aria-pressed="false">CurseForge</button>
       </div>
-      <input id="search-q" type="search" placeholder="Search Modrinth" aria-label="Search Modrinth" autocomplete="off" spellcheck="false">
+      <input id="search-q" type="search" placeholder="Search Modrinth" aria-label="Search Modrinth" autocomplete="off" autocapitalize="none" autocorrect="off" enterkeyhint="search" spellcheck="false">
       <select id="search-sort" aria-label="Sort results">
         <option value="relevance">Best match</option>
         <option value="downloads">Most downloaded</option>
@@ -2701,18 +2967,44 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
     if (Array.isArray(kid)) { kid.forEach(function (k) { append(el, k); }); return; }
     el.append(kid);
   }
-  function icon(name) {
+  function drawIcon(parts, size, stroke) {
     var svg = document.createElementNS(SVG_NS, "svg");
-    setAttrs(svg, { width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" });
-    ICONS[name].forEach(function (part) {
+    setAttrs(svg, { width: size, height: size, viewBox: "0 0 " + size + " " + size, fill: "none", stroke: "currentColor", "stroke-width": stroke, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" });
+    parts.forEach(function (part) {
       var p = document.createElementNS(SVG_NS, part[0]);
       setAttrs(p, part[1]);
       svg.append(p);
     });
     return svg;
   }
+  function icon(name) { return drawIcon(ICONS[name], 16, "1.6"); }
   function smallIcon(name) { var s = icon(name); s.setAttribute("width", "12"); s.setAttribute("height", "12"); return s; }
   fillIcons();
+
+  // Phones: the pictures in the bottom bar, the More sheet and on the Filters button. They're Lucide's own drawings
+  // (lucide.dev, ISC License; server and clock from Feather, MIT), unchanged; both licences are in icons/Lucide-LICENSE.txt.
+  var LUCIDE = {
+    mods: [["path", { d: "M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z" }]],
+    libraries: [["path", { d: "m16 6 4 14" }], ["path", { d: "M12 6v14" }], ["path", { d: "M8 8v12" }], ["path", { d: "M4 4v16" }]],
+    features: [["path", { d: "M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0" }], ["path", { d: "M7 16v6" }], ["path", { d: "M13 19v3" }], ["path", { d: "M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5" }]],
+    packs: [["path", { d: "M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" }], ["path", { d: "M12 22V12" }], ["polyline", { points: "3.29 7 12 12 20.71 7" }], ["path", { d: "m7.5 4.27 9 5.15" }]],
+    shared: [["circle", { cx: "18", cy: "5", r: "3" }], ["circle", { cx: "6", cy: "12", r: "3" }], ["circle", { cx: "18", cy: "19", r: "3" }], ["line", { x1: "8.59", x2: "15.42", y1: "13.51", y2: "17.49" }], ["line", { x1: "15.41", x2: "8.59", y1: "6.51", y2: "10.49" }]],
+    configs: [["path", { d: "M10 5H3" }], ["path", { d: "M12 19H3" }], ["path", { d: "M14 3v4" }], ["path", { d: "M16 17v4" }], ["path", { d: "M21 12h-9" }], ["path", { d: "M21 19h-5" }], ["path", { d: "M21 5h-7" }], ["path", { d: "M8 10v4" }], ["path", { d: "M8 12H3" }]],
+    keys: [["path", { d: "M10 8h.01" }], ["path", { d: "M12 12h.01" }], ["path", { d: "M14 8h.01" }], ["path", { d: "M16 12h.01" }], ["path", { d: "M18 8h.01" }], ["path", { d: "M6 8h.01" }], ["path", { d: "M7 16h10" }], ["path", { d: "M8 12h.01" }], ["rect", { width: "20", height: "16", x: "2", y: "4", rx: "2" }]],
+    server: [["rect", { width: "20", height: "8", x: "2", y: "2", rx: "2", ry: "2" }], ["rect", { width: "20", height: "8", x: "2", y: "14", rx: "2", ry: "2" }], ["line", { x1: "6", x2: "6.01", y1: "6", y2: "6" }], ["line", { x1: "6", x2: "6.01", y1: "18", y2: "18" }]],
+    snapshots: [["path", { d: "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" }], ["circle", { cx: "12", cy: "13", r: "3" }]],
+    cleanup: [["path", { d: "m16 22-1-4" }], ["path", { d: "M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1" }], ["path", { d: "M19 14H5l-1.973 6.767A1 1 0 0 0 4 22h16a1 1 0 0 0 .973-1.233z" }], ["path", { d: "m8 22 1-4" }]],
+    settings: [["path", { d: "M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" }], ["circle", { cx: "12", cy: "12", r: "3" }]],
+    more: [["circle", { cx: "12", cy: "12", r: "1" }], ["circle", { cx: "19", cy: "12", r: "1" }], ["circle", { cx: "5", cy: "12", r: "1" }]],
+    refresh: [["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" }], ["path", { d: "M21 3v5h-5" }], ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" }], ["path", { d: "M8 16H3v5" }]],
+    filter: [["path", { d: "M2 5h20" }], ["path", { d: "M6 12h12" }], ["path", { d: "M9 19h6" }]],
+    clock: [["circle", { cx: "12", cy: "12", r: "10" }], ["path", { d: "M12 6v6l4 2" }]]
+  };
+  function lucide(name) { return drawIcon(LUCIDE[name], 24, "2"); }
+  Array.prototype.forEach.call(document.querySelectorAll(".nav-tabs button"), function (b) {
+    var name = b.getAttribute("data-view") || "more";
+    b.append(h("span", { class: "tab-ic ph-only", "aria-hidden": "true" }, lucide(name), name === "server" ? h("span", { id: "tab-server-dot" }) : null));
+  });
   // Every other tag gets its own colour: hues a golden angle apart (so tags given colours one after another
   // never look alike), alternating lighter and deeper. Each tag keeps the colour slot it got the first time
   // it was seen (saved as tagSlots), so its colour is the same every time the app opens, in every folder.
@@ -2803,6 +3095,14 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
 
   // The empty-selection hint, in the words of the device: a touch screen taps and holds (see longPress).
   var TOUCH = !!(window.matchMedia && window.matchMedia("(hover: none)").matches);
+  // What a mouse clicks and right-clicks, a finger taps and holds; key names in menus mean nothing there.
+  var CLICK = TOUCH ? "Tap" : "Click", MENU_CLICK = TOUCH ? "Hold" : "Right-click";
+  function keyHint(k) { return TOUCH ? "" : " (" + k + ")"; }
+  if (TOUCH) {
+    $("add-files-k").textContent = "from this device";
+    $("keys-lead").textContent = "To change a bind, tap its key in the list, then tap the new one on the keyboard.";
+    $("copy-fallback").querySelector("p").textContent = "Your browser blocked the clipboard. The text is selected below, ready to copy.";
+  }
   // On a touch screen, opening a menu, picker or dialog doesn't put the cursor in its text box: that would pull up
   // the phone's keyboard over what just opened. The keyboard comes up when the box is tapped, or for a box marked
   // data-keyboard (for a box where typing is the whole point of what was just tapped).
@@ -2821,19 +3121,23 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
   if (TOUCH) ["q", "packs-q", "keys-q"].forEach(function (id) { var el = document.getElementById(id); if (el) el.placeholder = el.placeholder.replace(/\s*\(\s*\/\s*\)\s*$/, ""); });
 
   // Phones (narrow screens): menus, pickers and dialogs are sheets along the bottom over a dimmed page (CSS).
-  function phoneSheets() { return !!(window.matchMedia && window.matchMedia("(max-width: 640px)").matches); }
+  var PHONE = window.matchMedia ? window.matchMedia("(max-width: 640px), (max-height: 500px) and (hover: none)") : null;
+  function phoneSheets() { return !!(PHONE && PHONE.matches); }
+  var BESIDE = phoneSheets() ? "below" : "on the right"; // where the Shared page has its list of instances
   var sheetWidth = window.innerWidth;
   var PRIMARY_VIEWS = ["mods", "packs", "configs", "server"]; // the sections in a phone's bottom tab bar
-  // A tap on the dimmed page only closes the sheet; it doesn't also press whatever is under it.
+  // A tap on the dimmed page only closes the sheet; it doesn't also press whatever is under it, or put the cursor
+  // in a text box there (which would bring up the keyboard).
   (function sheetTaps() {
     var swallow = 0;
     document.addEventListener("mousedown", function (e) {
       if (!phoneSheets() || !e.target.closest) return;
-      var open = document.querySelectorAll(".menu:not([hidden]), .pop:not([hidden]), .pop-menu:not([hidden]), .inst-pop:not([hidden]), .more-sheet:not([hidden])");
+      var open = document.querySelectorAll(".menu:not([hidden]), .pop:not([hidden]), .pop-menu:not([hidden]), .inst-pop:not([hidden]), .more-sheet:not([hidden]), .filt-sheet:not([hidden]), .kb-capturing");
       if (!open.length) return;
       for (var i = 0; i < open.length; i++) if (open[i].contains(e.target)) return;
       if (e.target.closest('[aria-expanded="true"], #nav-more')) return; // its own button closes it
       swallow = Date.now() + 700;
+      e.preventDefault();
     }, true);
     document.addEventListener("click", function (e) { if (Date.now() < swallow) { swallow = 0; e.preventDefault(); e.stopPropagation(); } }, true);
   })();
@@ -2902,7 +3206,7 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
         tagsProblem = ".mod-tags.json in this folder isn't valid JSON (" + e.message + "), so tags are hidden.";
       }
     } else if (s.folderExists) {
-      tagsProblem = "This folder has no .mod-tags.json yet. Right-click a mod and add a tag to create it.";
+      tagsProblem = "This folder has no .mod-tags.json yet. " + MENU_CLICK + " a mod and add a tag to create it.";
     }
     var defs = doc && doc.tags && typeof doc.tags === "object" && !Array.isArray(doc.tags) ? doc.tags : {};
     var entries = doc ? doc.mods : {};
@@ -3409,6 +3713,7 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
   function renderMrBar() {
     var t = server && server.target;
     $("target-btn").textContent = t ? t.gameVersion + " · " + (LOADER_NAMES[t.loader] || t.loader) : "…";
+    $("tb-target-k").textContent = $("target-btn").textContent;
     var st = $("mr-status");
     st.replaceChildren();
     if (mr.error) {
@@ -3462,8 +3767,8 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
     grid.replaceChildren();
     // A search box filters the tags (by name or what they mean); tags that work as lists (to-do, testing, broken...) get their own group.
     $("tag-hint").textContent = pref("tagHide") === "cycle"
-      ? "Click: show only it. Click again: hide it."
-      : "Click a tag to show only it. Ctrl+click (or right-click) to hide mods with it instead.";
+      ? CLICK + ": show only it. " + CLICK + " again: hide it."
+      : TOUCH ? "Tap a tag to show only it. Hold it to hide mods with it instead." : "Click a tag to show only it. Ctrl+click (or right-click) to hide mods with it instead.";
     var any = model.topics.length > 0;
     $("tag-filter").hidden = !any;
     var f = any ? $("tag-filter").value.trim().toLowerCase() : "";
@@ -3530,8 +3835,7 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
     head.insertBefore(fold, head.firstChild);
     var saved = null;
     try { saved = localStorage.getItem(id); } catch (e) {}
-    // On a phone the panels start folded, so the list comes first; unfolding one is remembered as usual.
-    if (saved === "1" || (saved === null && window.matchMedia && window.matchMedia("(max-width: 640px)").matches)) set(true);
+    if (saved === "1") set(true);
   });
 
   function sideTitle(key) {
@@ -3562,6 +3866,8 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
         title: s.key === "all" ? "Show every side" : s.label + ". Click to add or remove it (pick several to see them together)" }, SHORT[s.key]));
     });
 
+    if (modFilters) modFilters();
+
     var total = state.status === "all" ? b.all : b[state.status];
     $("count").textContent = n === total ? "" : n + " of " + total; // the filters already count everything
     // Only where this folder has shared mods (or the box is ticked, so it can be unticked again).
@@ -3585,8 +3891,10 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
     active.replaceChildren();
     var any = state.tags.length || state.excluded.length || state.untagged || state.q || state.sides.length || state.status !== "all";
     active.hidden = !any;
+    // A phone leaves this line out when it would only repeat the search box and the On / Off buttons.
+    active.classList.toggle("seen", !(state.tags.length || state.excluded.length || state.untagged || state.sides.length));
     if (!any) return;
-    append(active, "Filters:");
+    active.append(h("span", { class: "wide-only" }, "Filters:"));
     if (state.status !== "all") {
       var sl = STATUSES.filter(function (s) { return s.key === state.status; })[0].label;
       active.append(pill(sl, null, function () { setStatus("all"); }));
@@ -3604,6 +3912,83 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
     }
     active.append(h("button", { type: "button", class: "linkish", onclick: clearAll }, "Clear filters"));
   }
+
+  // ---------- Phones: a list's filters in one sheet ----------
+
+  // On a phone a list's sort, filters and side panels wait in a sheet behind one Filters button beside its search
+  // box. They're the wide page's own controls, moved into the sheet at phone width and put back when the window is
+  // wider, so there's only ever one of each. What o holds:
+  //   bar          the list's toolbar (the button goes after its search box)
+  //   parts        from top to bottom: { el, label, stack (the label above it), flip and dir (a sort's order) }
+  //   line, inLine the strip in the list's heading, and what goes there instead of in the sheet
+  //   on, clear    how many of these filters are in use, and turning them off
+  //   shown        what the list holds with them ("12 mods")
+  //   leave        buttons in the sheet that open a window of their own, so the sheet makes way
+  // Returns the function that brings the button and the sheet up to date.
+  function filterSheet(o) {
+    var homes = null, flips = [], n = h("span", { class: "k" }), body = h("div", { class: "filt-body" });
+    var clear = h("button", { type: "button", class: "linkish", onclick: o.clear }, "Clear");
+    var done = btn("", function () { close(); }, "primary");
+    var sheet = h("div", { class: "filt-sheet ph-only", role: "dialog", "aria-label": "Filters", tabindex: "-1", hidden: true },
+      h("div", { class: "filt-head" }, h("h2", null, "Filters"), clear), body, h("div", { class: "filt-foot" }, done));
+    var button = h("button", { type: "button", class: "btn filt-btn ph-only", "aria-haspopup": "dialog", "aria-expanded": "false",
+      onclick: function () { if (sheet.hidden) open(); else close(); } }, lucide("filter"), "Filters", n);
+    var sync = function () {
+      var on = o.on();
+      n.textContent = on ? String(on) : "";
+      clear.disabled = !on;
+      done.textContent = "Show " + o.shown();
+      flips.forEach(function (f) { f(); });
+    };
+    var close = function () { sheet.hidden = true; button.setAttribute("aria-expanded", "false"); };
+    var open = function () { sync(); sheet.hidden = false; body.scrollTop = 0; button.setAttribute("aria-expanded", "true"); sheet.focus(); };
+    var move = function (el, to) {
+      var home = document.createComment("");
+      el.parentNode.replaceChild(home, el);
+      to.append(el);
+      homes.push({ home: home, el: el });
+    };
+    var arrange = function () {
+      if (phoneSheets() === !!homes) return;
+      if (homes) {
+        homes.forEach(function (x) { x.home.parentNode.replaceChild(x.el, x.home); });
+        homes = null;
+        flips = [];
+        body.replaceChildren();
+        close();
+        return;
+      }
+      homes = [];
+      o.inLine.forEach(function (el) { move(el, o.line); });
+      o.parts.forEach(function (p) {
+        if (!p.label) { move(p.el, body); return; }
+        var row = h("div", { class: "filt-row" + (p.stack ? " stack" : "") }, h("span", { class: "fl" }, p.label));
+        body.append(row);
+        move(p.el, row);
+        if (!p.flip) return;
+        var turn = btn("", p.flip, "flip", { "aria-label": "Reverse the order" });
+        row.append(turn);
+        flips.push(function () { turn.textContent = p.dir() < 0 ? "▼" : "▲"; });
+      });
+    };
+    o.bar.querySelector(".search").after(button);
+    document.body.append(sheet);
+    arrange();
+    if (PHONE && PHONE.addEventListener) PHONE.addEventListener("change", arrange);
+    document.addEventListener("mousedown", function (e) { if (!sheet.hidden && !sheet.contains(e.target) && !button.contains(e.target)) close(); }, true);
+    window.addEventListener("popstate", close);
+    sheet.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); button.focus(); } });
+    if (o.leave) sheet.addEventListener("click", function (e) { if (e.target.closest(o.leave)) close(); }, true);
+    return sync;
+  }
+  var modFilters = filterSheet({
+    bar: $("status-control").parentNode, line: $("mods-line"), inLine: [$("status-control"), $("count")], leave: "#detect-sides, #auto-tag, #manage-tags",
+    parts: [{ el: $("sort-pick"), label: "Sort by", flip: function () { setSort(state.sort); }, dir: function () { return state.sortDir; } }, { el: $("show-shared-wrap") },
+      { el: document.querySelector(".side-left") }, { el: document.querySelector(".side-right") }],
+    on: function () { return state.sides.length + state.tags.length + state.excluded.length + (state.untagged ? 1 : 0); },
+    clear: function () { state.sides = []; state.tags = []; state.excluded = []; state.untagged = false; render(); },
+    shown: function () { return count(model ? visible().length : 0, "mod", "mods"); }
+  });
 
   function pill(text, color, onRemove, excluded) {
     return h("button", { type: "button", class: "pill" + (excluded ? " not" : ""), style: color ? "--c:" + color : null, onclick: onRemove, "aria-label": "Remove filter " + text },
@@ -3676,14 +4061,16 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
           title: held ? "Checked out, so it stays on this version (" + r.update.versionNumber + " is out)" : "Update from " + (r.mr ? r.mr.versionNumber : "this version") + " to " + r.update.versionNumber + " (" + (r.mr && r.mr.source === "curseforge" ? "CurseForge" : "Modrinth") + (r.update.type && r.update.type !== "release" ? ", " + r.update.type : "") + ")" +
             (r.update.within ? ". Not the newest (" + r.update.newest + "): " + r.update.within : "") +
             (r.mr && r.mr.downloadsAllowed === false ? ". The author only allows downloads from CurseForge's website, so this opens its page." : ""),
-          "aria-label": "Update " + r.name + " to " + r.update.versionNumber }, icon("up")));
+          "aria-label": "Update " + r.name + " to " + r.update.versionNumber }, icon("up"), h("span", { class: "ph-only" }, "Update")));
         actions.append(
           // A switch: green with the knob right while the mod is on, grey with it left while it's off.
           h("button", { type: "button", class: "act sw-btn" + (enable ? "" : " on") + (held ? " locked" : ""), "data-action": "toggle", disabled: isBusy || !connected || held,
             role: "switch", "aria-checked": enable ? "false" : "true", title: held ? (enable ? "Off" : "On") + ". Checked out, so it stays that way" : enable ? "Off. Click to turn it on" : "On. Click to turn it off",
             "aria-label": r.name + " on" }, h("span", { class: "sw", "aria-hidden": "true" })),
           h("button", { type: "button", class: "act delete" + (held ? " locked" : ""), "data-action": "delete", disabled: isBusy || !connected || held,
-            title: held ? "Checked out, so it can't be deleted here" : "Delete…", "aria-label": "Delete " + r.name }, icon("trash")));
+            title: held ? "Checked out, so it can't be deleted here" : "Delete…", "aria-label": "Delete " + r.name }, icon("trash")),
+          // A phone's rows open their menu from here (it has Delete and the rest), as well as when held.
+          h("button", { type: "button", class: "act more-btn ph-only", "data-action": "menu", "aria-haspopup": "menu", "aria-label": "More for " + r.name }, icon("dots")));
       }
       return h("div", { class: "row" + (sel ? " is-selected" : "") + (r.status === "disabled" ? " is-disabled" : "") + (r.status === "missing" ? " is-missing" : ""),
           role: "row", style: rowStripe(r), "aria-selected": sel ? "true" : "false", "data-key": r.key, "aria-busy": busy[r.key] ? "true" : null, "data-note": ex.note || null,
@@ -3858,11 +4245,11 @@ function rowStripe(r) {
         g.enabled.length ? h("button", { type: "button", class: "btn", disabled: !connected, onclick: function () { setEnabled(g.enabled, false); } }, "Turn off " + g.enabled.length) : null,
         g.present.length ? h("button", { type: "button", class: "btn danger-outline", disabled: !connected, onclick: function () { askDelete(g.present); } }, "Delete " + g.present.length + "…") : null,
         // Just an icon, so the bar doesn't grow a second line when a mod is picked (the list would jump down).
-        g.present.length ? h("button", { type: "button", class: "btn icon-btn", disabled: !connected, title: "Move to another instance…", "aria-label": "Move to another instance", onclick: function () { sendDialog(g.present); } }, icon("move")) : null,
-        co.out.length ? h("button", { type: "button", class: "btn icon-btn", disabled: !connected, title: "Check out " + count(co.out.length, "mod", "mods") + " to another mod list…", "aria-label": "Check out to another mod list", onclick: function () { sendDialog(co.out, { checkout: true }); } }, icon("checkout")) : null,
-        co.back.length ? h("button", { type: "button", class: "btn icon-btn", disabled: !connected, title: "Check " + count(co.back.length, "mod", "mods") + " back in", "aria-label": "Check back in", onclick: function () { checkIn(co.back); } }, icon("unlock")) : null,
+        g.present.length ? h("button", { type: "button", class: "btn icon-btn", disabled: !connected, title: "Move to another instance…", "aria-label": "Move to another instance", onclick: function () { sendDialog(g.present); } }, icon("move"), h("span", { class: "ph-only" }, "Move")) : null,
+        co.out.length ? h("button", { type: "button", class: "btn icon-btn", disabled: !connected, title: "Check out " + count(co.out.length, "mod", "mods") + " to another mod list…", "aria-label": "Check out to another mod list", onclick: function () { sendDialog(co.out, { checkout: true }); } }, icon("checkout"), h("span", { class: "ph-only" }, "Check out")) : null,
+        co.back.length ? h("button", { type: "button", class: "btn icon-btn", disabled: !connected, title: "Check " + count(co.back.length, "mod", "mods") + " back in", "aria-label": "Check back in", onclick: function () { checkIn(co.back); } }, icon("unlock"), h("span", { class: "ph-only" }, "Check in")) : null,
         notes.length ? h("button", { type: "button", class: "btn icon-btn", disabled: !connected, title: notes.length === 1 ? (extOf(notes[0]).note ? "Edit the note on " : "Add a note to ") + notes[0].name + "…" : "Add a note to " + count(notes.length, "mod", "mods") + "…",
-          "aria-label": notes.length === 1 ? "Note" : "Add a note to them", onclick: function () { editNotes(notes); } }, icon("note")) : null,
+          "aria-label": notes.length === 1 ? "Note" : "Add a note to them", onclick: function () { editNotes(notes); } }, icon("note"), h("span", { class: "ph-only" }, "Note")) : null,
         h("button", { type: "button", class: "btn", onclick: function (e) {
           var rect = e.currentTarget.getBoundingClientRect();
           openMenu(keys, rect.left, rect.bottom + 6, e.currentTarget);
@@ -4032,7 +4419,7 @@ function rowStripe(r) {
       toast(pageOnly[0].name + "'s author only allows downloads from CurseForge's website. Its page is open in a tab: the new jar you download there lands in this mods folder.");
       return;
     }
-    if (pageOnly.length) toast(count(pageOnly.length, "update is", "updates are") + " only available from CurseForge's website (the authors' choice). Right-click one and pick Open on CurseForge.");
+    if (pageOnly.length) toast(count(pageOnly.length, "update is", "updates are") + " only available from CurseForge's website (the authors' choice). " + MENU_CLICK + " one and pick Open on CurseForge.");
     if (rows.length) showChangelogs(rows);
   }
 
@@ -4137,7 +4524,7 @@ function rowStripe(r) {
     var cf = !!(server && server.curseforge);
     $("search-source").hidden = !cf;
     Array.prototype.forEach.call(document.querySelectorAll("#search-source button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.src === searchSource())); });
-    $("search-q").placeholder = "Search " + searchSite() + (fabricOn() ? " for Fabric mods" : "") + ", or @author";
+    $("search-q").placeholder = (phoneSheets() ? "Search" : "Search " + searchSite()) + (fabricOn() ? " for Fabric mods" : "") + ", or @author";
     $("search-q").setAttribute("aria-label", "Search " + searchSite() + (fabricOn() ? " for Fabric mods" : "") + ", or type @ and an author's name");
     $("search-fabric-wrap").hidden = !(search.kind === "mods" && connectorHost());
     $("search-fabric").setAttribute("aria-pressed", String(fabricOn()));
@@ -4193,9 +4580,12 @@ function rowStripe(r) {
   // and shader packs, one kind at a time. Modrinth finds them by username (a Modrinth result's author), CurseForge
   // by author id (a CurseForge result's); a result on both sites asks both.
   var AUTHOR_KINDS = [["mods", "Mods"], ["resourcepacks", "Resource packs"], ["datapacks", "Data packs"], ["shaderpacks", "Shader packs"]];
+  // An author here is { name, mr: their Modrinth username, org: their Modrinth organisation's address, cfId, project:
+  // a Modrinth project of theirs }, with only what's known.
   function authorOf(hit) {
-    var cf = hit.source === "curseforge" ? hit : hit.also;
-    return { name: hit.author || (cf && cf.author) || "", mr: hit.source !== "curseforge", cfId: cf && Number(cf.authorId) || 0 };
+    var cf = hit.source === "curseforge" ? hit : hit.also, twin = cf && cf.modrinth;
+    return { name: hit.author || (cf && cf.author) || "", mr: hit.source === "curseforge" || hit.standIn ? "" : hit.author || "", cfId: cf && Number(cf.authorId) || 0,
+      project: hit.source !== "curseforge" ? hit.projectId : twin ? twin.projectId : "" };
   }
   function showAuthor(a, kind) {
     if (!a || !connected || !(a.name || a.cfId)) return;
@@ -4210,12 +4600,68 @@ function rowStripe(r) {
   }
   function authorParam(site) {
     var a = search.author;
-    return !a ? "" : site === "curseforge" ? "&authorId=" + a.cfId : "&author=" + encodeURIComponent(a.name);
+    return !a ? "" : site === "curseforge" ? "&authorId=" + a.cfId
+      : (a.mr ? "&author=" + encodeURIComponent(a.mr) : "") + (a.org ? "&org=" + encodeURIComponent(a.org) : "");
   }
-  // Which sites can find this author: Modrinth by name (from a Modrinth result), CurseForge by id.
+  function sitesOn() { var s = searchSource(); return s === "both" ? ["modrinth", "curseforge"] : [s]; }
+  // Which sites can find this author: Modrinth by name or organisation, CurseForge by id.
   function authorSites(sites) {
     var a = search.author;
-    return !a ? sites : sites.filter(function (s) { return s === "curseforge" ? !!a.cfId : a.mr && !!a.name; });
+    return !a ? sites : sites.filter(function (s) { return s === "curseforge" ? !!a.cfId : !!(a.mr || a.org); });
+  }
+  // Someone clicked on a result of one site is looked up on the other too (once, when it's switched on), so clicking
+  // a name finds the same as typing it.
+  function authorGap() {
+    var a = search.author;
+    return !a || !a.name ? null : sitesOn().filter(function (s) { return authorSites([s]).length === 0 && !(a.asked && a.asked[s]); })[0] || null;
+  }
+  function completeAuthor(site) {
+    var a = search.author;
+    resetSearch();
+    var seq = search.seq;
+    a.asked = a.asked || {};
+    search.loading = true;
+    search.findingAuthor = a.name;
+    renderSearch();
+    api("GET", "/api/author/find?name=" + encodeURIComponent(a.name) + "&site=" + site + (a.project ? "&project=" + encodeURIComponent(a.project) : "")).then(function (x) {
+      if (site === "curseforge") a.cfId = Number(x.cfId) || 0; else { a.mr = x.mr || ""; a.org = x.org || ""; }
+    }, function () {}).then(function () {
+      a.asked[site] = true;
+      if (seq !== search.seq) return;
+      search.loading = false;
+      search.findingAuthor = null;
+      renderAuthorBar();
+      runSearch(true);
+    });
+  }
+  function setAuthorKind(kind) {
+    if (search.kind === kind) return;
+    search.kind = kind;
+    resetSearch();
+    labelSearch(); labelSearchTarget(); renderAuthorBar();
+    runSearch(true);
+  }
+  // Nothing of this kind by them: which of their other kinds have something, as buttons that go there.
+  function authorElsewhere(box) {
+    var a = search.author, seq = search.seq, sites = authorSites(sitesOn());
+    if (search.dest === "server") return;
+    AUTHOR_KINDS.forEach(function (k) {
+      if (k[0] === search.kind) return;
+      var b = btn(k[1], function () { setAuthorKind(k[0]); });
+      b.hidden = true;
+      box.append(b);
+      Promise.all(sites.map(function (site) {
+        var full = searchUrl(k[0], site, "", "", "") + authorParam(site) + "&offset=0&sort=" + ($("search-sort").value === "relevance" ? "downloads" : $("search-sort").value);
+        var kept = cachedSearch(full);
+        return (kept ? Promise.resolve(kept.res) : api("GET", full).then(function (res) { searchCache[full] = { at: Date.now(), res: res }; return res; }))
+          .then(function (res) { return Number(res.total) || 0; }, function () { return 0; });
+      })).then(function (n) {
+        var most = Math.max.apply(null, n);
+        if (!most || seq !== search.seq || a !== search.author) return;
+        b.textContent = k[1] + " (" + most + ")";
+        b.hidden = false;
+      });
+    });
   }
   function renderAuthorBar() {
     var bar = $("search-author"), a = search.author;
@@ -4225,21 +4671,15 @@ function rowStripe(r) {
     var kinds = h("div", { class: "seg-control", role: "group", "aria-label": "Show their" });
     AUTHOR_KINDS.forEach(function (k) {
       if (search.dest === "server" && k[0] !== "mods") return;   // the server only takes mods
-      kinds.append(h("button", { type: "button", "aria-pressed": String(search.kind === k[0]), onclick: function () {
-        if (search.kind === k[0]) return;
-        search.kind = k[0];
-        resetSearch();
-        labelSearch(); labelSearchTarget(); renderAuthorBar();
-        runSearch(true);
-      } }, k[1]));
+      kinds.append(h("button", { type: "button", "aria-pressed": String(search.kind === k[0]), onclick: function () { setAuthorKind(k[0]); } }, k[1]));
     });
-    bar.append(h("span", { class: "sa-who" }, "Everything by ", h("b", null, a.name || "this author")), kinds,
-      a.mr && a.name ? h("button", { type: "button", class: "linkish", onclick: function () { openTab("https://modrinth.com/user/" + encodeURIComponent(a.name)); } }, "Modrinth profile") : null,
+    bar.append.apply(bar, [h("span", { class: "sa-who" }, h("span", { class: "wide-only" }, "Everything by "), h("b", null, a.name || "this author")), kinds,
+      a.mr || a.org ? h("button", { type: "button", class: "linkish", onclick: function () { openTab("https://modrinth.com/" + (a.mr ? "user/" + encodeURIComponent(a.mr) : "organization/" + encodeURIComponent(a.org))); } }, h("span", { class: "wide-only" }, "Modrinth "), h("span", { class: "sa-profile" }, "profile")) : null,
       h("button", { type: "button", class: "linkish", title: "Back to everyone's", onclick: function () {
         search.author = null;
         resetSearch(); renderAuthorBar(); labelSearchTarget();
         runSearch(true);
-      } }, "Show everyone's"));
+      } }, "Show everyone's")].filter(Boolean));
   }
 
   // The same mod on both sites. The app works it out for each CurseForge result (CrossSite.cs: the same
@@ -4272,7 +4712,7 @@ function rowStripe(r) {
       // Its Modrinth result isn't here yet: the twin stands in for it (and that result is skipped when it comes).
       list.push(mergedHit({ projectId: twin.projectId, slug: twin.slug, title: twin.title, author: hit.author, description: twin.description || hit.description,
         icon: twin.icon || hit.icon, downloads: twin.downloads, clientSide: twin.clientSide, serverSide: twin.serverSide, updated: twin.updated,
-        installed: hit.installed, categories: [], fabric: hit.fabric }, hit));
+        installed: hit.installed, categories: [], fabric: hit.fabric, standIn: true }, hit));
       return;
     }
     for (j = 0; j < list.length; j++) {
@@ -4280,7 +4720,10 @@ function rowStripe(r) {
       if (isCf) {
         if (x.source !== "curseforge" && !x.also && strictSame(x, hit)) { list[j] = mergedHit(x, hit); return; }
       } else {
-        if (x.source !== "curseforge" && x.projectId === hit.projectId) return; // already shown through its CurseForge twin
+        if (x.source !== "curseforge" && x.projectId === hit.projectId) { // already shown through its CurseForge twin
+          if (x.standIn && hit.author) { x.author = hit.author; x.standIn = false; }
+          return;
+        }
         if (x.source === "curseforge" && !x.modrinth && strictSame(hit, x)) { list[j] = mergedHit(hit, x); return; }
       }
     }
@@ -4388,7 +4831,7 @@ function rowStripe(r) {
     api("GET", "/api/author/find?name=" + encodeURIComponent(name)).then(function (a) {
       if (seq !== search.seq) return;
       $("search-q").value = "";
-      search.author = { name: a.name, mr: !!a.mr, cfId: Number(a.cfId) || 0 };
+      search.author = { name: a.name, mr: a.mr || "", org: a.org || "", cfId: Number(a.cfId) || 0, asked: { modrinth: true, curseforge: !!(server && server.curseforge) } };
       search.loading = false;
       search.findingAuthor = null;
       renderAuthorBar();
@@ -4399,6 +4842,9 @@ function rowStripe(r) {
       search.loading = false;
       search.findingAuthor = null;
       search.error = e.message;
+      search.author = null; // not the page of whoever was looked at before, with nobody's projects on it
+      renderAuthorBar();
+      labelSearchTarget();
       renderSearch();
     });
   }
@@ -4413,6 +4859,8 @@ function rowStripe(r) {
       renderSearch();
       return;
     }
+    var gap = reset && authorGap();
+    if (gap) { completeAuthor(gap); return; }
     if (reset) {
       // The last results stay up (dimmed) until the new ones arrive, instead of the list blanking each time.
       var before = search.hits.length ? search.hits : search.prevHits;
@@ -4428,8 +4876,7 @@ function rowStripe(r) {
     renderSearch();
     // A new search (words, sort, filter, site or kind) starts at the top of the list; loading more pages doesn't.
     if (reset) $("search-results").scrollTop = 0;
-    var src = searchSource();
-    var sites = src === "both" ? ["modrinth", "curseforge"] : [src];
+    var sites = sitesOn();
     var cat = search.kind === "mods" ? $("search-cat").value : "", side = search.kind === "mods" ? $("search-side").value : "";
     // CurseForge doesn't say which side a mod runs on, so a side filter leaves it out.
     if (side && sites.indexOf("curseforge") >= 0) {
@@ -4442,11 +4889,15 @@ function rowStripe(r) {
       sites = authorSites(sites);
       if (!sites.length) {
         search.loading = false;
-        search.error = "This author can only be looked up on " + (search.author.cfId ? "CurseForge" : "Modrinth") + ", which is switched off above.";
+        search.error = "Only found on " + (search.author.cfId ? "CurseForge" : "Modrinth") + ", which is switched off above" + (side && search.author.cfId ? ", or left out while a side is picked" : "") + ".";
         renderSearch();
         return;
       }
     }
+    // A site that isn't asked has nothing more to load. (Waiting for it, a list too short to fill the window kept
+    // loading more, faster and faster, until the page stopped answering.)
+    if (sites.indexOf("modrinth") < 0) search.mr.done = true;
+    if (sites.indexOf("curseforge") < 0) search.cf.done = true;
     var failed = [];
     var calls = sites.map(function (site) {
       var st = site === "curseforge" ? search.cf : search.mr;
@@ -4502,6 +4953,7 @@ function rowStripe(r) {
     if (search.authorPrompt || search.findingAuthor) {
       var who = search.authorPrompt || search.findingAuthor;
       list.append(search.findingAuthor ? h("p", { class: "search-empty" }, "Looking for ", h("b", null, who), "…")
+        : TOUCH ? h("p", { class: "search-empty" }, btn("See everything by " + who, submitSearch, "primary"))
         : h("p", { class: "search-empty" }, "Press Enter to see everything by ", h("b", null, who), "."));
       $("search-count").textContent = "";
       $("search-more").hidden = true;
@@ -4525,13 +4977,22 @@ function rowStripe(r) {
     search.hits.forEach(function (hit) { list.append(resultCard(hit)); });
     if (search.error) list.append(h("p", { class: "search-empty" }, search.error));
     else if (search.loading) list.append(h("p", { class: "search-empty" }, search.hits.length ? "Loading more…" : "Searching " + searchSite() + "…"));
+    else if (!search.hits.length && search.author) {
+      var narrowed = $("search-q").value.trim() || (search.kind === "mods" && ($("search-cat").value || $("search-side").value));
+      var others = h("div", { class: "sa-others" });
+      list.append(h("p", { class: "search-empty" }, narrowed ? "Nothing of theirs matches." : "No " + (search.kind === "mods" ? "mods" : PACK_NOUNS[search.kind]) + " by " + (search.author.name || "this author") + " for " +
+        (search.kind === "mods" ? targetText() : "Minecraft " + (server && server.target ? server.target.gameVersion : "")) + "."), others);
+      if (!narrowed) authorElsewhere(others);
+    }
     else if (!search.hits.length) list.append(h("p", { class: "search-empty" }, search.kind === "mods" ? (fabricOn() ? "No Fabric mods found for Minecraft " + server.target.gameVersion + "." : "No mods found for " + targetText() + ".") : "No " + PACK_NOUNS[search.kind] + " found."));
     // More results load by themselves near the bottom; the button is only there to retry after an error.
     $("search-more").hidden = !search.error || !search.hits.length;
     $("search-more").textContent = "Try again";
     $("search-count").textContent = search.total ? "Showing " + search.hits.length + " of " + formatNum(search.total) : "";
-    setTimeout(maybeLoadMore, 0);
+    clearTimeout(moreSoon);
+    moreSoon = setTimeout(maybeLoadMore, 0);
   }
+  var moreSoon = 0;
 
   // Loads the next page when the list is scrolled near its end, or when it doesn't fill the window yet.
   function maybeLoadMore() {
@@ -4790,11 +5251,18 @@ function rowStripe(r) {
       if (emptyPaste) list.append(emptyPaste);
     } else slot.append(packSelectionBar(d, rows));
     countLabel("packs-count", rows.length, all.filter(function (p) { return !packHidden(p, d); }).length);
+    if (packFilters) packFilters();
     $("packs-nomatch").hidden = !all.length || rows.length > 0;
     $("packs-nomatch-text").textContent = !packs.q && f.show === "all" && all.some(function (p) { return packHidden(p, d); })
       ? "Every pack here is shared, listed in the Shared tab. Tick Show shared to list them here too." : "No packs match these filters.";
     rows.forEach(function (p) { list.append(packRow(d, p)); });
   }
+
+  // Phones: the Filters sheet (see filterSheet).
+  var packFilters = filterSheet({
+    bar: $("packs-tools"), line: null, inLine: [], parts: [{ el: $("packs-sort"), label: "Sort by" }, { el: $("packs-show-shared-wrap") }],
+    on: function () { return 0; }, clear: null, shown: function () { return count((packs.rows || []).length, "pack", "packs"); }
+  });
 
   // Filters and sort per kind, remembered like the Features list's (the search isn't).
   var PACK_SORTS = {
@@ -4977,8 +5445,10 @@ function rowStripe(r) {
       p.shared ? h("button", { type: "button", class: "act", title: "Shared across instances: open the Shared tab", "aria-label": packTitle(p) + " is shared across instances", onclick: function () { showShared(d.kind); } }, icon("layers"))
         : p.folder ? null
         : h("button", { type: "button", class: "act", disabled: !connected || busyNow, title: "Share across instances (every instance gets it)", "aria-label": "Share " + packTitle(p) + " across instances", onclick: function () { sharePacks(d, [p.name]); } }, icon("layers")),
-      h("button", { type: "button", class: "act delete", disabled: locked, title: "Delete…", "aria-label": "Delete " + packTitle(p), onclick: function () { askDeletePack(d, p); } }, icon("trash")));
-    var meta = [p.name, p.folder ? "folder" : formatBytes(p.size)];
+      h("button", { type: "button", class: "act delete", disabled: locked, title: "Delete…", "aria-label": "Delete " + packTitle(p), onclick: function () { askDeletePack(d, p); } }, icon("trash")),
+      // Phones: one button for the rest, as on the Mods page.
+      h("button", { type: "button", class: "act more-btn ph-only", "aria-haspopup": "menu", "aria-label": "More for " + packTitle(p), onclick: function (e) { var at = e.currentTarget.getBoundingClientRect(); packMenu(p, at.left, at.bottom + 4, e.currentTarget); } }, icon("dots")));
+    var meta = [p.folder ? "folder" : formatBytes(p.size)];
     if (m) meta.push("Modrinth " + m.versionNumber);
     var picked = !!packSel(d)[p.name];
     var check = h("button", { type: "button", class: "check", role: "checkbox", "aria-checked": String(picked), "aria-label": "Select " + packTitle(p),
@@ -4994,7 +5464,7 @@ function rowStripe(r) {
           h("button", { type: "button", class: "result-title", title: m ? "Details, versions and gallery" : "Details", onclick: function () { openPackDetails(d, p); } }, packTitle(p)),
           m && m.update ? h("span", { class: "badge update", title: "Newer on Modrinth" }, "update → " + m.update.versionNumber) : null),
         p.description ? h("div", { class: "pack-desc" }, p.description) : null,
-        h("div", { class: "pack-meta" }, meta.join(" · "))),
+        h("div", { class: "pack-meta" }, h("span", { class: "wide-only" }, p.name + " · "), meta.join(" · "), p.shared ? h("span", { class: "ph-only" }, " · shared") : null)),
       state, actions);
   }
 
@@ -5148,11 +5618,11 @@ function rowStripe(r) {
     var shareable = picked.filter(function (x) { return !x.shared && !x.folder; });
     if (picked.every(function (x) { return x.shared; })) items.push(["Show in Shared", function () { showShared(d.kind); }, false, null, "layers"]);
     else if (shareable.length) items.push([single ? "Share across instances" : "Share " + shareable.length + " across instances", function () { sharePacks(d, shareable.map(function (x) { return x.name; })); }, !connected, null, "layers"]);
-    items.push([single ? "Copy (Ctrl+C)" : "Copy " + picked.length + " (Ctrl+C)", function () { clipCopy(d.kind, d.place, names, false); }, !connected, null, "copy"]);
-    items.push([single ? "Cut (Ctrl+X)" : "Cut " + picked.length + " (Ctrl+X)", function () { clipCopy(d.kind, d.place, names, true); }, locked, null, "cut"]);
+    items.push([(single ? "Copy" : "Copy " + picked.length) + keyHint("Ctrl+C"), function () { clipCopy(d.kind, d.place, names, false); }, !connected, null, "copy"]);
+    items.push([(single ? "Cut" : "Cut " + picked.length) + keyHint("Ctrl+X"), function () { clipCopy(d.kind, d.place, names, true); }, locked, null, "cut"]);
     var clip = clipNow();
     if (clip && clip.kind === d.kind && !packClipHere(d))
-      items.push(["Paste " + count(clip.count, clipNoun(d.kind, 1), clipNoun(d.kind, 2)) + " from " + clip.from + " (Ctrl+V)", function () { clipPaste(d.kind, d.place); }, !connected, null, "paste"]);
+      items.push(["Paste " + count(clip.count, clipNoun(d.kind, 1), clipNoun(d.kind, 2)) + " from " + clip.from + keyHint("Ctrl+V"), function () { clipPaste(d.kind, d.place); }, !connected, null, "paste"]);
     if (!single) items.push(["Clear selection", function () { packs.sel = {}; renderPacks(); }, false, null, "clear"]);
     popMenu(null, items, { at: { x: x, y: y }, head: single ? packTitle(one) : noun(picked.length) + " selected", returnFocus: focusEl });
   }
@@ -5664,10 +6134,10 @@ function rowStripe(r) {
       // Copy / Cut to paste into another instance (Clipboard.cs).
       if (forAll.length) {
         var clipNames = forAll.map(function (r) { return r.file; });
-        actions.append(menuItem(single ? "Copy (Ctrl+C)" : "Copy " + forAll.length + " (Ctrl+C)", "copy", function () { clipCopy("mods", null, clipNames, false); }));
+        actions.append(menuItem((single ? "Copy" : "Copy " + forAll.length) + keyHint("Ctrl+C"), "copy", function () { clipCopy("mods", null, clipNames, false); }));
         var movable = forAll.filter(function (r) { return !isCheckedOut(r); }); // checked-out mods only copy
         if (movable.length) {
-          actions.append(menuItem(movable.length === 1 ? "Cut (Ctrl+X)" : "Cut " + movable.length + " (Ctrl+X)", "cut", function () { clipCopy("mods", null, movable.map(function (r) { return r.file; }), true); }));
+          actions.append(menuItem((movable.length === 1 ? "Cut" : "Cut " + movable.length) + keyHint("Ctrl+X"), "cut", function () { clipCopy("mods", null, movable.map(function (r) { return r.file; }), true); }));
           actions.append(menuItem(movable.length === 1 ? "Move to another instance…" : "Move " + movable.length + " to another instance…", "move", function () { sendDialog(movable); }));
         }
       }
@@ -5677,7 +6147,7 @@ function rowStripe(r) {
       if (co.back.length) actions.append(menuItem(single ? "Check back in" : "Check " + co.back.length + " back in", "unlock", function () { checkIn(co.back); }));
       var clipHere = clipNow();
       if (clipHere && clipHere.kind === "mods" && !clipHere.fromHere)
-        actions.append(menuItem("Paste " + count(clipHere.count, "mod", "mods") + " from " + clipHere.from + " (Ctrl+V)", "paste", function () { clipPaste("mods", null); }));
+        actions.append(menuItem("Paste " + count(clipHere.count, "mod", "mods") + " from " + clipHere.from + keyHint("Ctrl+V"), "paste", function () { clipPaste("mods", null); }));
     }
     if (!single) actions.append(menuItem("Clear selection", "clear", clearSelection));
     var wasOpen = !menuEl.hidden;
@@ -5783,7 +6253,7 @@ function rowStripe(r) {
         }
         applyTags(rows, [name], [], "@new");
       } }, input, h("button", { type: "submit", class: "btn", disabled: tagBusy || !connected }, "Add")), err);
-    if (!single) panel.append(h("p", { class: "tag-note" }, "A dash: only some of the selected mods have it. Click to give it to all."));
+    if (!single) panel.append(h("p", { class: "tag-note" }, "A dash: only some of the selected mods have it. " + CLICK + " to give it to all."));
     return panel;
   }
 
@@ -5939,7 +6409,7 @@ function rowStripe(r) {
     if (!gameBusy()) return;
     [
       btn("Game log", openGameLog, "", { title: "The game's log as it runs" }),
-      s === "starting" ? btn("Show Prism", function () { api("POST", "/api/game/show-prism").catch(function (e) { toast(e.message); }); }, "", { title: "Bring the launcher's window back, to see what it's doing" }) : null,
+      s === "starting" ? btn("Show Prism", function () { api("POST", "/api/game/show-prism").catch(function (e) { toast(e.message); }); }, "pc-only", { title: "Bring the launcher's window back, to see what it's doing" }) : null,
       s === "running" ? btn("Stop", askStopGame, "danger-outline", { title: "End the game (like closing it from Task Manager)" }) : null
     ].filter(Boolean).forEach(function (b) { tools.append(b); });
   }
@@ -5954,7 +6424,7 @@ function rowStripe(r) {
     body.append(h("p", { style: "margin:0 0 10px" }, "Prism stopped before the game started. " + (g.errors && g.errors.length ? "Its log says:" : "It didn't log a reason; its own window shows more.")));
     if (g.errors && g.errors.length) body.append(h("pre", { class: "game-log", style: "max-height:260px" }, g.errors.join("\n")));
     body.append(h("p", { class: "hint", style: "margin:10px 0 0" }, "Usually it wants you to sign in again, or a download failed. Prism shows the message."));
-    openBig("The game didn't start", null, body, [btn("Close", closeBig), btn("Open Prism", function () { closeBig(); api("POST", "/api/game/show-prism").catch(function (e) { toast(e.message); }); }, "primary")]);
+    openBig("The game didn't start", null, body, [btn("Close", closeBig), btn("Open Prism", function () { closeBig(); api("POST", "/api/game/show-prism").catch(function (e) { toast(e.message); }); }, "primary pc-only")]);
   }
 
   // The game's log, live: the end of logs\latest.log, then whatever's added while this is open.
@@ -6009,7 +6479,7 @@ function rowStripe(r) {
     }, "", { title: "Copy the lines shown" });
     var body = h("div", { class: "game-log-wrap" }, h("div", { class: "sync-tools" }, seg, find, copy), pre);
     openBig("Game log", (gameInfo.instance || "The game") + (gameBusy() ? " · " + (gameInfo.state === "starting" ? "starting" : "running") : "") + " · logs\\latest.log",
-      body, [btn("Open the file", function () { api("POST", "/api/crash/open", { name: "latest.log" }).catch(function (e) { toast(e.message); }); }), btn("Close", closeBig)]);
+      body, [btn("Open the file", function () { api("POST", "/api/crash/open", { name: "latest.log" }).catch(function (e) { toast(e.message); }); }, "pc-only"), btn("Close", closeBig)]);
     tick();
   }
 
@@ -6025,9 +6495,10 @@ function rowStripe(r) {
     $("inst-name").textContent = prism.instanceName || (server ? folderLabel(server.modsDir) : "Choose an instance");
     if (server) { try { localStorage.setItem("mmm.lastInstance", $("inst-name").textContent); } catch (e) {} }
     var sub = [];
-    if (t) sub.push("Minecraft " + t.gameVersion, LOADER_NAMES[t.loader] || t.loader);
+    if (t) sub.push(t.gameVersion, LOADER_NAMES[t.loader] || t.loader);
     if (model) sub.push(count(model.byStatus.all, "mod", "mods"));
-    $("inst-sub").textContent = sub.join(" · ");
+    $("inst-sub").replaceChildren(sub.join(" · "));
+    if (t) $("inst-sub").prepend(h("span", { class: "wide-only" }, "Minecraft "));
     $("inst-btn").title = server ? "Change instance (now " + server.modsDir + ")" : "Choose an instance";
   }
 
@@ -6088,7 +6559,7 @@ function rowStripe(r) {
         onclick: function () { inst.expanded = open ? null : it.id; renderInstances(); var again = $("inst-list").querySelector('.inst-more[aria-expanded="true"]'); if (again) again.focus(); } }, "⋯"));
     if (open) {
       row.append(h("div", { class: "inst-actions" },
-        btn("Open folder", function () { api("POST", "/api/instances/open", { id: it.id }).catch(function (e) { toast(e.message); }); }),
+        btn("Open folder", function () { api("POST", "/api/instances/open", { id: it.id }).catch(function (e) { toast(e.message); }); }, "pc-only"),
         btn("Settings…", function () { closeInstances(false); instanceDialog("settings", it); }, "", { disabled: noLoader || !connected }),
         btn("Duplicate…", function () { closeInstances(false); instanceDialog("new", it); }, "", { disabled: noLoader || !connected }),
         btn("Delete…", function () { closeInstances(false); askDeleteInstance(it); }, "danger-outline", { disabled: !connected })));
@@ -6433,11 +6904,11 @@ function rowStripe(r) {
 
   var SHARED_KINDS = {
     mods: { noun: "mod", nouns: "mods", title: "Mods shared across instances", add: "Add .jar files…",
-      lead: "Copied into every place ticked on the right. A place that already has the mod keeps its own copy. To share a mod you have, right-click it in Mods › Share across instances.",
+      lead: "Copied into every place ticked " + BESIDE + ". A place that already has the mod keeps its own copy. To share a mod you have, " + MENU_CLICK.toLowerCase() + " it in Mods › Share across instances.",
       where: "Only where the loader and Minecraft version fit. Turn a copy off and it stays off; newer jars here replace the copies. Runs on opening the app and before PLAY.",
       empty: "Nothing shared yet." },
     resourcepacks: { noun: "resource pack", nouns: "resource packs", title: "Resource packs shared across instances", add: "Add .zip files…",
-      lead: "Copied into every instance ticked on the right and turned on there. Turned off later, it stays off.",
+      lead: "Copied into every instance ticked " + BESIDE + " and turned on there. Turned off later, it stays off.",
       where: "The same ticks as Mods (servers don't get these). Changing a file here updates the copies.",
       empty: "No resource packs yet. Add .zip files here, or select packs in the Packs tab and choose Share." },
     shaderpacks: { noun: "shader pack", nouns: "shader packs", title: "Shader packs shared across instances", add: "Add .zip files…",
@@ -6708,13 +7179,13 @@ function rowStripe(r) {
       pick.addEventListener("change", function () { msave.disabled = !connected || Number(pick.value) === d.memoryMb; });
       mainEl.append.apply(mainEl, [h("div", { class: "row-actions" }, pick, msave,
           d.ramMb ? h("span", { class: "hint" }, "This PC has " + memText(d.ramMb) + ".") : null),
-        h("p", { class: "hint" }, sharing.length ? "Shared by " + sharing.map(function (i) { return i.name; }).join(", ") + "." : "No instance uses the shared memory yet. Tick one on the right."),
+        h("p", { class: "hint" }, sharing.length ? "Shared by " + sharing.map(function (i) { return i.name; }).join(", ") + "." : "No instance uses the shared memory yet. Tick one " + BESIDE + "."),
         d.prismRunning ? h("p", { class: "warnbox" }, "The launcher is open. Close it before changing this, or it will undo it.") : null,
         merr].filter(Boolean));
     } else {
       mainEl.append(h("p", { class: "hint" }, sharing.length
         ? "Shared by " + sharing.map(function (i) { return i.name; }).join(", ") + "."
-        : "No instance shares its " + (kind === "options" ? "game settings" : "mod configs") + " yet. Tick one on the right to start."));
+        : "No instance shares its " + (kind === "options" ? "game settings" : "mod configs") + " yet. Tick one " + BESIDE + " to start."));
       if (kind === "options" && sharing.length) gameOptionsEditor(d, mainEl);
     }
     var instBox = h("div", { class: "gopt-sec" });
@@ -7183,7 +7654,7 @@ function rowStripe(r) {
     api("POST", "/api/clip/copy", { kind: kind, place: place || "", files: names, cut: cut }).then(function (res) {
       setClip(res.clip);
       toast((cut ? "Cut " : "Copied ") + count(names.length, clipNoun(kind, 1), clipNoun(kind, 2)) + ". Open another instance" +
-        (kind === "datapacks" ? " or world" : "") + " and paste there (Ctrl+V)." + (cut ? " They move when you paste." : ""));
+        (kind === "datapacks" ? " or world" : "") + " and paste there" + keyHint("Ctrl+V") + "." + (cut ? " They move when you paste." : ""));
     }, function (e) { toast(e.message); });
   }
 
@@ -7545,9 +8016,9 @@ function rowStripe(r) {
     ores: { one: "ore", many: "ores", spread: "Veins", none: "Nowhere",
       lead: "Off: not generated in new chunks." },
     biomes: { one: "biome", many: "biomes", none: "—",
-      lead: "Click a number to see what's found there. A biome has a switch when its mod has a setting for it." },
+      lead: CLICK + " a number to see what's found there. A biome has a switch when its mod has a setting for it." },
     items: { one: "item", many: "items", none: "—", on: "Shown", off: "Hidden",
-      lead: "Hidden: left out of JEI's item list, but still in the game. Click a count to see the recipes." },
+      lead: "Hidden: left out of JEI's item list, but still in the game." + (TOUCH ? "" : " Click a count to see the recipes.") },
     recipes: { one: "recipe", many: "recipes", none: "—",
       lead: "Off: gone from the game and JEI. In multiplayer the server needs the change too." }
   };
@@ -7733,6 +8204,7 @@ function rowStripe(r) {
       b.setAttribute("aria-pressed", String(k === kind));
       $("feat-n-" + k).textContent = featDataOf(k) ? String(featRowsOf(k).length) : "";
     });
+    keepPickedShown($("feat-kinds"));
     $("feat-lead").textContent = K.lead;
     if ($("feat-q").value !== f.q) $("feat-q").value = f.q;
     $("feat-q").placeholder = kind === "items" ? "Search items, IDs, mods" : kind === "recipes" ? "Search results, ingredients, types, mods" : "Search names, mods, biomes";
@@ -7794,14 +8266,14 @@ function rowStripe(r) {
       typePick.value = f.type;
     }
     var sortPick = $("feat-sort");
-    if (itemKind) sortPick.replaceChildren(h("option", { value: "name" }, "Name"), h("option", { value: "mod" }, "Mod"),
-      h("option", { value: "kind" }, kind === "items" ? "Blocks first" : "Kind of recipe"),
-      kind === "items" ? [h("option", { value: "made" }, "Most recipes"), h("option", { value: "used" }, "Most used")] : null);
-    else sortPick.replaceChildren(h("option", { value: "name" }, "Name"), h("option", { value: "mod" }, "Mod"), h("option", { value: "dim" }, "Dimension"),
-      h("option", { value: "spread" }, kind === "structures" ? "Most common" : kind === "mobs" ? "Spawn weight" : kind === "ores" ? "Most veins" : "Most structures"),
-      kind === "biomes" ? [h("option", { value: "mobs" }, "Most mobs"), h("option", { value: "ores" }, "Most ores")] : null,
-      kind === "ores" ? h("option", { value: "height" }, "Deepest") : null);
-    var sorts = Array.prototype.map.call(sortPick.options, function (o) { return o.value; });
+    var sortBy = [["name", "Name"], ["mod", "Mod"]].concat(
+      itemKind ? [["kind", kind === "items" ? "Blocks first" : "Kind of recipe"]]
+        : [["dim", "Dimension"], ["spread", kind === "structures" ? "Most common" : kind === "mobs" ? "Spawn weight" : kind === "ores" ? "Most veins" : "Most structures"]],
+      kind === "items" ? [["made", "Most recipes"], ["used", "Most used"]] : kind === "biomes" ? [["mobs", "Most mobs"], ["ores", "Most ores"]]
+        : kind === "ores" ? [["height", "Deepest"]] : []);
+    sortPick.replaceChildren();
+    sortBy.forEach(function (o) { sortPick.append(h("option", { value: o[0] }, o[1])); });
+    var sorts = sortBy.map(function (o) { return o[0]; });
     if (sorts.indexOf(f.sort) < 0) f.sort = "name";
     sortPick.value = f.sort;
 
@@ -7817,6 +8289,7 @@ function rowStripe(r) {
     renderFeatSide(rows, f);
     renderFeatHead(shown);
     renderFeatSelBar(shown);
+    if (featFilters) featFilters();
 
     var box = $("feat-rows");
     box.replaceChildren();
@@ -7843,6 +8316,16 @@ function rowStripe(r) {
     }
     box.append(frag);
   }
+
+  // Phones: the Filters sheet (see filterSheet).
+  var featFilters = filterSheet({
+    bar: $("feat-status").parentNode, line: $("feat-line"), inLine: [$("feat-status"), $("feat-count")],
+    parts: [{ el: $("feat-dims"), label: "Dimension", stack: true }, { el: $("feat-mod"), label: "From" }, { el: $("feat-type"), label: "Type" },
+      { el: $("feat-sort"), label: "Sort by", flip: function () { setFeatSort(feat.f[feat.kind].sort); }, dir: function () { return feat.f[feat.kind].dir; } }, { el: $("feat-side") }],
+    on: function () { var f = feat.f[feat.kind], items = !!FEAT_ITEM_KINDS[feat.kind]; return (!items && f.dim !== "all" ? 1 : 0) + (f.mod ? 1 : 0) + (items && f.type ? 1 : 0) + f.biomes.length; },
+    clear: function () { var f = feat.f[feat.kind]; f.dim = "all"; f.mod = ""; f.type = ""; f.biomes = []; feat.limit = FEAT_PAGE; saveFeatPrefs(); renderFeatures(); },
+    shown: function () { var K = FEAT_KINDS[feat.kind]; return count((feat.shown || []).length, K.one, K.many); }
+  });
 
   // The biome list beside Structures and Mobs: click biomes to show only what turns up in them (any of those picked).
   function renderFeatSide(rows, f) {
@@ -7878,7 +8361,7 @@ function rowStripe(r) {
     if (feat.sideFolded === undefined) {
       var kept = null;
       try { kept = localStorage.getItem("mmm.fold.biomes"); } catch (e) {}
-      feat.sideFolded = kept === null ? window.matchMedia("(max-width: 640px)").matches : kept === "1";
+      feat.sideFolded = kept === "1";
     }
     side.classList.toggle("folded", feat.sideFolded);
     side.replaceChildren(
@@ -7891,7 +8374,7 @@ function rowStripe(r) {
         h("span", null, "Biomes"),
         f.biomes.length ? h("button", { type: "button", class: "btn", onclick: function () { f.biomes = []; saveFeatPrefs(); renderFeatures(); } }, "Clear " + f.biomes.length) : null),
       input, list,
-      h("p", { class: "hint", style: "margin:10px 0 0" }, "Click one or more to show only their " + FEAT_KINDS[feat.kind].many + "."));
+      h("p", { class: "hint", style: "margin:10px 0 0" }, CLICK + " one or more to show only their " + FEAT_KINDS[feat.kind].many + "."));
   }
   function toggleFeatBiome(id) {
     var f = feat.f[feat.kind], i = f.biomes.indexOf(id);
@@ -8484,7 +8967,7 @@ function rowStripe(r) {
     var box = $("keys-board"), d = keys.data;
     if (!d || !d.binds.length) { box.hidden = true; return; }
     box.hidden = false;
-    var on = {}, unit = box.clientWidth > 1080 ? 40 : 34;
+    var on = {}, unit = box.clientWidth > 1080 || phoneSheets() ? 40 : 34;
     d.binds.forEach(function (b) { if (b.key !== UNBOUND) (on[b.key] = on[b.key] || []).push(b); });
     var block = function (rows) {
       return h("div", { class: "kb-block" }, rows.map(function (row) {
@@ -8507,15 +8990,24 @@ function rowStripe(r) {
       }));
     };
     var used = Object.keys(on).length, clashing = d.binds.filter(function (b) { return b.clash.length; }).length;
+    var sums = count(used, "key", "keys") + " in use, " + count(clashing, "bind clashes", "binds clash") + ", " + d.binds.filter(function (b) { return b.key === UNBOUND; }).length + " not bound";
     box.classList.toggle("kb-capturing", !!keys.capture);
-    box.replaceChildren(h("div", { class: "kb" }, block(KB_MAIN), block(KB_NAV), block(KB_PAD)),
-      h("div", { class: "kb kb-mouse" }, h("span", { class: "kb-label" }, "Mouse"), block(KB_MOUSE)),
+    // On a phone the keyboard stays folded to its first line until it's asked for, or comes up as a sheet when a
+    // bind is waiting for its new key.
+    box.classList.toggle("kb-closed", !keys.board && !keys.capture);
+    var before = box.querySelector(".kb-scroll"), at = before ? before.scrollLeft : 0;
+    box.replaceChildren(h("div", { class: "kb-bar ph-only" },
+        keys.capture ? h("span", null, h("strong", null, "New key for " + bindName(keys.capture)), h("span", { class: "hint" }, "Tap it here. Swipe for the arrows and number pad.")) : h("span", null, sums),
+        keys.capture ? btn("Cancel", cancelCapture) : btn(keys.board ? "Hide keyboard" : "Show keyboard", function () { keys.board = !keys.board; renderKeyBoard(); }, "", { "aria-expanded": String(!!keys.board) })),
+      h("div", { class: "kb-scroll" }, h("div", { class: "kb" }, block(KB_MAIN), block(KB_NAV), block(KB_PAD)),
+        h("div", { class: "kb kb-mouse" }, h("span", { class: "kb-label" }, "Mouse"), block(KB_MOUSE))),
       h("div", { class: "kb-legend" },
         h("span", null, h("span", { class: "kb-key" }), "Free"),
         h("span", null, h("span", { class: "kb-key used" }), "In use"),
         h("span", null, h("span", { class: "kb-key clash" }), "Clash"),
-        h("span", null, count(used, "key", "keys") + " in use, " + count(clashing, "bind clashes", "binds clash") + ", " + d.binds.filter(function (b) { return b.key === UNBOUND; }).length + " not bound"),
+        h("span", { class: "wide-only" }, sums),
         keys.key ? h("button", { type: "button", class: "linkish", onclick: function () { keys.key = null; renderKeys(); } }, "Show every key") : null));
+    box.querySelector(".kb-scroll").scrollLeft = at;
   }
 
   function renderKeys() {
@@ -8524,7 +9016,8 @@ function rowStripe(r) {
     if (d && d.missing) notes.append(h("p", { class: "warnbox" }, "This instance has no options.txt yet. Start the game once and its key binds will show here."));
     if (d && d.gameRunning) notes.append(h("p", { class: "warnbox" }, "The game is running. Close it before changing key binds, or it undoes them."));
     if (d && d.shared) notes.append(h("p", { class: "hint" }, "Shared game settings: changes here reach the other instances too."));
-    if (keys.capture) notes.append(h("p", { class: "warnbox" }, "Press the new key or mouse button for " + bindName(keys.capture) + " (on its key's box), or click a key on the keyboard below. Esc cancels."));
+    if (keys.capture) notes.append(h("p", { class: "warnbox" }, TOUCH ? "Tap the new key or mouse button for " + bindName(keys.capture) + " on the keyboard below."
+      : "Press the new key or mouse button for " + bindName(keys.capture) + " (on its key's box), or click a key on the keyboard below. Esc cancels."));
     if ($("keys-q").value !== keys.q) $("keys-q").value = keys.q;
     renderKeyBoard();
     var rows = d ? d.binds : [];
@@ -8550,6 +9043,7 @@ function rowStripe(r) {
     keys.shown = shown;
     renderKeysHead(shown);
     renderKeysSelBar(shown);
+    if (keyFilters) keyFilters();
     var box = $("keys-rows"), empty = $("keys-empty");
     box.replaceChildren();
     if (!d) {
@@ -8565,6 +9059,15 @@ function rowStripe(r) {
     shown.forEach(function (b) { frag.append(keyRow(b)); });
     box.append(frag);
   }
+
+  // Phones: the Filters sheet (see filterSheet).
+  var keyFilters = filterSheet({
+    bar: $("keys-show").parentNode, line: $("keys-line"), inLine: [$("keys-show"), $("keys-count")],
+    parts: [{ el: $("keys-mod"), label: "Mod" }, { el: $("keys-sort"), label: "Sort by", flip: function () { keys.dir = -keys.dir; saveKeyPrefs(); renderKeys(); }, dir: function () { return keys.dir; } }],
+    on: function () { return keys.mod ? 1 : 0; },
+    clear: function () { keys.mod = ""; saveKeyPrefs(); renderKeys(); },
+    shown: function () { return count((keys.shown || []).length, "bind", "binds"); }
+  });
 
   function renderKeysHead(shown) {
     var picked = shown.filter(function (b) { return keys.sel[b.name]; }).length;
@@ -8702,7 +9205,7 @@ function rowStripe(r) {
   // A click anywhere else stops listening (as Esc does).
   document.addEventListener("mousedown", function (e) {
     if (!keys.capture || !e.target.closest) return;
-    if (e.target.closest(".key-chip.listening, .kb-key")) return;
+    if (e.target.closest(".key-chip.listening, .kb-key" + (phoneSheets() ? ", .kb-card" : ""))) return;
     cancelCapture();
   }, true);
 
@@ -8746,6 +9249,22 @@ function rowStripe(r) {
 
   var VIEWS = ["mods", "libraries", "features", "packs", "shared", "configs", "keys", "server", "snapshots", "cleanup", "settings"];
   var currentView = "mods";
+  // Rows of tabs that run off a phone's screen: brings the picked one into view, when a page opens and when one is tapped.
+  var STRIPS = ".seg-control.subnav, .srv-tabs, .det-tabs, .search-author .seg-control";
+  function showPicked(strip) {
+    var b = strip && strip.scrollWidth > strip.clientWidth && strip.querySelector('[aria-pressed="true"], [aria-selected="true"]');
+    if (b) strip.scrollLeft += b.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - b.offsetWidth) / 2;
+  }
+  // The same after the tabs' counts change their widths, and only then: a strip scrolled by hand stays put.
+  function keepPickedShown(strip) {
+    if (strip.shownWidth === strip.scrollWidth) return;
+    strip.shownWidth = strip.scrollWidth;
+    showPicked(strip);
+  }
+  document.addEventListener("click", function (e) {
+    var strip = e.target.closest && e.target.closest(STRIPS);
+    if (strip) showPicked(strip);
+  });
   function setView(name, initial) {
     if (VIEWS.indexOf(name) < 0) name = "mods";
     var was = currentView, scrolled = window.scrollY;
@@ -8762,8 +9281,11 @@ function rowStripe(r) {
     Array.prototype.forEach.call(document.querySelectorAll("#view-nav button"), function (b) {
       if (b.getAttribute("data-view") === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
-    // On a phone, More stands for whichever section isn't in the bottom bar.
+    // On a phone, More stands for whichever section isn't in the bottom bar, and the page says which one it is
+    // (Snapshots and Cleanup start with their own headings).
     if (PRIMARY_VIEWS.indexOf(name) < 0) $("nav-more").setAttribute("aria-current", "page");
+    $("ph-title").textContent = { libraries: "Libraries", features: "Features", shared: "Shared", keys: "Key Binds", settings: "Settings" }[name] || "";
+    $("ph-title").hidden = !$("ph-title").textContent;
     // Each section keeps its place down the page; Back returns to the section before.
     if (was !== name) {
       viewScroll[was] = scrolled;
@@ -8772,6 +9294,7 @@ function rowStripe(r) {
     }
     var curTab = document.querySelector(".nav-tabs [aria-current=page]");
     if (curTab && curTab.parentNode.scrollWidth > curTab.parentNode.clientWidth) curTab.parentNode.scrollLeft = Math.max(0, curTab.offsetLeft - 40);
+    Array.prototype.forEach.call($("view-" + section).querySelectorAll(STRIPS), showPicked);
     if (!menuEl.hidden) closeMenu();
     if (name === "settings") { renderPrefs(); loadRemote(); }
     try { localStorage.setItem("mmm.lastView", name); } catch (e) {}
@@ -8808,8 +9331,13 @@ function rowStripe(r) {
         var label = v === "settings" ? "Settings" : (b.childNodes[0] ? b.childNodes[0].textContent.trim() : v);
         var n = b.querySelector(".nav-n");
         sheet.append(h("button", { type: "button", "aria-current": currentView === v ? "page" : null, onclick: function () { close(); setView(v); window.scrollTo(0, 0); } },
-          label, n && n.textContent.trim() ? h("span", { class: "k" }, n.textContent.trim() + " mods") : null));
+          lucide(v), h("span", null, label, n && n.textContent.trim() ? h("span", { class: "k" }, n.textContent.trim() + " mods") : null)));
       });
+      // Refresh, and what the app has been doing, which a wide page has in its header.
+      sheet.append(h("button", { type: "button", onclick: function () { close(); $("refresh").click(); } }, lucide("refresh"), h("span", null, "Refresh")));
+      var last = jobs[0] || jobLog[0];
+      if (last) sheet.append(h("button", { type: "button", class: "wide", onclick: function () { close(); openJobs(); } },
+        lucide("clock"), h("span", null, jobs.length ? "Running now" : "Recent activity", h("span", { class: "k" }, last.label))));
       sheet.hidden = false;
       more.setAttribute("aria-expanded", "true");
     }
@@ -9445,7 +9973,7 @@ function rowStripe(r) {
       });
       body.append(h("div", { class: "row-actions", style: "margin-top:12px" }, btn("Open the " + (res.fromLog ? "log" : "crash report"), function () {
         api("POST", "/api/crash/open", { name: res.name }).then(null, function (e) { toast(e.message); });
-      })));
+      }, "pc-only")));
     }, function (e) { body.replaceChildren(h("p", { class: "search-empty" }, e.message)); });
   }
   $("read-crash").addEventListener("click", crashDialog);
@@ -9717,6 +10245,9 @@ function rowStripe(r) {
   $("tb-menu").addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeTbMenu(); $("tb-more").focus(); } });
   document.addEventListener("mousedown", function (e) { if (!$("tb-menu").hidden && !e.target.closest("#tb-more-wrap")) closeTbMenu(); });
   $("show-missing").addEventListener("click", function () { setStatus(state.status === "missing" ? "all" : "missing"); });
+  // Phones: these two live in this menu instead of in the bar at the top (which still shows the version's form).
+  $("tb-presets").addEventListener("click", function () { $("open-presets").click(); });
+  $("tb-target").addEventListener("click", function () { window.scrollTo(0, 0); $("target-btn").click(); });
   $("add-files").addEventListener("change", function () {
     var files = Array.prototype.slice.call($("add-files").files || []);
     $("add-files").value = "";
@@ -9972,7 +10503,7 @@ function rowStripe(r) {
       { key: "tagShape", label: "Shape", choices: [["square", "Box"], ["pill", "Pill"]], half: true },
       { key: "tagsPerRow", label: "Per row", desc: "The rest fold into +N.", choices: [["3", "3"], ["5", "5"], ["all", "All"]], half: true },
       { key: "tagOrder", label: "Order", choices: [["alpha", "A to Z"], ["file", "As in the file"]] },
-      { key: "tagHide", label: "Hide a tag with", desc: "A right-click works too.", choices: [["ctrl", "Ctrl+click"], ["cycle", "Two clicks"]] }
+      { key: "tagHide", label: "Hide a tag with", desc: TOUCH ? "Holding the tag works too." : "A right-click works too.", choices: [["ctrl", "Ctrl+click"], ["cycle", "Two clicks"]] }
     ] },
     { id: "auto", group: "App", title: "Automatic", items: [
       { key: "whatChanged", label: "Say what changed on opening", desc: "New updates, and jars added or removed since last time." },
@@ -10730,7 +11261,15 @@ function rowStripe(r) {
     append(bar, [h("span", { class: "grow" }, h("strong", null, d.errors ? count(d.errors, "problem", "problems") + " will stop the game" : count(d.warnings, "warning", "warnings")),
         d.errors && d.warnings ? " (+" + count(d.warnings, "warning", "warnings") + ")" : ""),
       btn("Show and fix", function () { problemsDialog(d, {}); }, "primary"),
-      btn("Check again", manualCheck, "", { disabled: !connected })]);
+      iconOnPhone(btn("Check again", manualCheck, "", { disabled: !connected, "aria-label": "Check again" }), "refresh")]);
+  }
+  // Phones: a button that shows only its icon where a wide page has room for its words.
+  function iconOnPhone(b, name) {
+    var pic = icon(name);
+    pic.setAttribute("class", "ph-only");
+    b.classList.add("ico-ph");
+    b.append(pic);
+    return b;
   }
 
   // opts: { title, lead, actionLabel, readyLabel, action } — action is offered as "do it anyway".
@@ -11377,7 +11916,7 @@ function rowStripe(r) {
     if (mr.found && mr.site === "curseforge") add("From", "CurseForge");
     // Its author: a click shows everything of theirs in Add mods (Authors.cs).
     if (mr.found && mr.author) add("Author", h("button", { type: "button", class: "result-author", style: "font-size:inherit", title: "Everything by " + mr.author,
-      onclick: function () { showAuthor({ name: mr.author, mr: mr.site !== "curseforge", cfId: mr.site === "curseforge" ? Number(mr.authorId) || 0 : 0 }, "mods"); } }, mr.author));
+      onclick: function () { showAuthor({ name: mr.author, mr: mr.site !== "curseforge" ? mr.author : "", cfId: mr.site === "curseforge" ? Number(mr.authorId) || 0 : 0, project: mr.site !== "curseforge" ? mr.projectId : "" }, "mods"); } }, mr.author));
     if (mr.found && mr.clientSide) add("Sides", "Client: " + (SIDE_WORDS[mr.clientSide] || mr.clientSide) + " · Server: " + (SIDE_WORDS[mr.serverSide] || mr.serverSide) + " (Modrinth)");
     add("Your tags", r.tags.length ? r.tags.join(", ") : "none");
     if (mr.found) {
@@ -11427,7 +11966,7 @@ function rowStripe(r) {
       h("div", { class: "gopt-row is-bool" }, h("div", { class: "gopt-label" }, "Pin this version",
         known ? null : h("span", { class: "desc" }, "Neither Modrinth nor CurseForge knows this jar, so there are no updates to pin or filter.")),
         h("div", { class: "gopt-ctl" }, pin)),
-      h("div", { class: "gopt-row wide" }, h("div", { class: "gopt-label" }, "Note", h("span", { class: "desc" }, "Shown when the cursor rests on its row.")), h("div", { class: "gopt-ctl" }, note)));
+      h("div", { class: "gopt-row wide" }, h("div", { class: "gopt-label" }, "Note", h("span", { class: "desc" }, TOUCH ? "A mod with a note has a small mark in its row." : "Shown when the cursor rests on its row.")), h("div", { class: "gopt-ctl" }, note)));
   }
 
   function vtypeTag(type) { return type && type !== "release" ? h("span", { class: "vtype " + type }, type) : h("span", { class: "vtype" }, "release"); }
@@ -11587,7 +12126,7 @@ function rowStripe(r) {
     var noun = PACK_NOUNS[pk.kind].replace(/s$/, "");
     var sub = [noun.charAt(0).toUpperCase() + noun.slice(1), m ? "Version " + m.versionNumber : null, state].filter(Boolean).join(" · ");
     $("det-sub").replaceChildren.apply($("det-sub"), info && info.author
-      ? [h("button", { type: "button", class: "result-author", title: "Everything by " + info.author, onclick: function () { showAuthor({ name: info.author, mr: true, cfId: 0 }, pk.kind); } }, "by " + info.author), " · " + sub]
+      ? [h("button", { type: "button", class: "result-author", title: "Everything by " + info.author, onclick: function () { showAuthor({ name: info.author, mr: info.author, cfId: 0, project: info.projectId }, pk.kind); } }, "by " + info.author), " · " + sub]
       : [sub]);
     if (!p.icon && info && info.icon) $("det-icon").replaceChildren(h("img", { src: info.icon, alt: "" }));
     var shots = info && info.gallery || [];
@@ -11628,7 +12167,7 @@ function rowStripe(r) {
     if (m && m.update) add("Newer on Modrinth", m.update.versionNumber);
     if (pk.kind !== "shaderpacks" && p.format) add("Pack format", String(p.format));
     if (info && info.author) add("Author", h("button", { type: "button", class: "result-author", style: "font-size:inherit", title: "Everything by " + info.author,
-      onclick: function () { showAuthor({ name: info.author, mr: true, cfId: 0 }, pk.kind); } }, info.author));
+      onclick: function () { showAuthor({ name: info.author, mr: info.author, cfId: 0, project: info.projectId }, pk.kind); } }, info.author));
     if (info) {
       if (info.categories && info.categories.length) add("Categories", info.categories.join(", "));
       add("License", info.license);
@@ -11643,7 +12182,7 @@ function rowStripe(r) {
     if (info) [["Source code", info.source], ["Issues", info.issues], ["Wiki", info.wiki], ["Discord", info.discord]].forEach(function (l) {
       if (safeUrl(l[1])) links.append(btn(l[0], function () { openTab(l[1]); }));
     });
-    if (connected) links.append(btn("Open its folder", function () { api("POST", "/api/packs/open", { kind: pk.kind, place: pk.place }).catch(function (e) { toast(e.message); }); }));
+    if (connected) links.append(btn("Open its folder", function () { api("POST", "/api/packs/open", { kind: pk.kind, place: pk.place }).catch(function (e) { toast(e.message); }); }, "pc-only"));
     if (links.childNodes.length) body.append(links);
 
     if (!m) body.append(h("p", { class: "hint" }, d.modrinthError ? d.modrinthError
@@ -11764,8 +12303,8 @@ function rowStripe(r) {
       };
       body.append(h("div", { class: "dep" },
         h("div", null, h("div", { style: "font-family:var(--font-mono);font-size:13px" }, c.path), h("div", { class: "sub" }, formatBytes(c.size) + " · changed " + dateTimeText(c.modified))),
-        h("div", { class: "row-actions" }, server, btn("Edit", function () { cfg.embedHasServer = c.server === "same" || c.server === "different"; openConfig("game", c.path, null, $("det-body")); }, "primary"), btn("Open in Notepad", open("game", false)), btn("Show in folder", open("game", true)),
-          c.server === "same" || c.server === "different" ? btn("Open server's", open("server", false)) : null)));
+        h("div", { class: "row-actions" }, server, btn("Edit", function () { cfg.embedHasServer = c.server === "same" || c.server === "different"; openConfig("game", c.path, null, $("det-body")); }, "primary"), btn("Open in Notepad", open("game", false), "pc-only"), btn("Show in folder", open("game", true), "pc-only"),
+          c.server === "same" || c.server === "different" ? btn("Open server's", open("server", false), "pc-only") : null)));
     });
   }
 
@@ -12062,12 +12601,20 @@ function rowStripe(r) {
   function renderConfigMain() {
     var main = cfgHost();
     main.replaceChildren();
+    // A phone shows the list or the open file, not both; All files goes back to the same place in the list.
+    var wrap = $("cfg-wrap"), reading = !!cfg.open && !cfg.embed, turned = reading !== wrap.classList.contains("reading");
+    if (turned && reading) cfg.listAt = window.scrollY;
+    wrap.classList.toggle("reading", reading);
+    if (turned && phoneSheets() && currentView === "configs") window.scrollTo(0, reading ? 0 : cfg.listAt || 0);
     if (!cfg.open) {
       main.append(h("div", { class: "cfg-none" }, h("strong", null, "Pick a file"), h("span", null, "Or search for a setting in any of them. Saving keeps a backup of the old file.")));
       return;
     }
     var o = cfg.open, f = cfgFileInfo(o.path), d = cfg.doc, embed = cfg.embed;
     var head = h("div", { class: "cfg-head" });
+    if (!embed) head.append(btn("‹ All files", function () {
+      cfgLeave(function () { cfg.open = null; cfg.doc = null; cfg.edits = {}; cfg.textDirty = false; cfg.seq++; renderConfigSide(); renderConfigMain(); });
+    }, "ph-only cfg-back"));
     var files = embed ? cfg.embedFiles || [] : [];
     if (embed && files.length > 1) {
       // In a mod's details with several config files: pick which one shows.
@@ -12107,8 +12654,8 @@ function rowStripe(r) {
     // Back to the mod it belongs to (a mod's details have its config files; this is the other way round).
     var owner = !embed && f && f.owner && model ? model.rows.filter(function (r) { return r.modId === f.owner && r.status !== "missing"; })[0] : null;
     if (owner) head.append(btn(owner.name + " details", function () { cfgLeave(function () { openDetails(owner); }); }, "", { title: "The mod this config belongs to" }));
-    head.append(btn("Open in Notepad", function () { api("POST", "/api/open-file", { side: o.side, path: o.path, reveal: false }).catch(function (e) { toast(e.message); }); }),
-      btn("Show in folder", function () { api("POST", "/api/open-file", { side: o.side, path: o.path, reveal: true }).catch(function (e) { toast(e.message); }); }));
+    head.append(btn("Open in Notepad", function () { api("POST", "/api/open-file", { side: o.side, path: o.path, reveal: false }).catch(function (e) { toast(e.message); }); }, "pc-only"),
+      btn("Show in folder", function () { api("POST", "/api/open-file", { side: o.side, path: o.path, reveal: true }).catch(function (e) { toast(e.message); }); }, "pc-only"));
     main.append(head);
     if (cfg.docError) { main.append(h("p", { class: "search-empty" }, cfg.docError)); return; }
     if (!d) { main.append(h("p", { class: "search-empty" }, "Reading " + o.path + "…")); return; }
@@ -12323,7 +12870,7 @@ function rowStripe(r) {
       go.disabled = !n;
     };
     openBig("Detect client and server sides",
-      "From each jar, Modrinth and CurseForge. Hover a mod to see why. Nothing changes until you apply.",
+      "From each jar, Modrinth and CurseForge." + (TOUCH ? "" : " Hover a mod to see why.") + " Nothing changes until you apply.",
       body, [btn("Cancel", closeBig), go]);
 
     // Whether client mods whose server copy is optional (it adds features) go on both. Remembered here only.
@@ -12352,7 +12899,7 @@ function rowStripe(r) {
         { key: "add", title: "New side tags", lead: "These have no side tag yet.", tick: true, open: true },
         { key: "guess", title: "Best guesses", lead: "Not on Modrinth, and the jar doesn't say. Usually needed on both sides, but check.", open: true },
         { key: "change", title: "Different from your tags", lead: "Your tags stay as they are unless you tick these.", open: true },
-        { key: "unknown", title: "Couldn't tell", lead: "No side info anywhere. Set these yourself from the right-click menu.", info: true },
+        { key: "unknown", title: "Couldn't tell", lead: "No side info anywhere. " + (TOUCH ? "Hold a mod to set its side." : "Set these yourself from the right-click menu."), info: true },
         { key: "same", title: "Already right", lead: "Your tags already match.", info: true }
       ];
       body.replaceChildren();
@@ -12449,6 +12996,9 @@ function rowStripe(r) {
       : state === "starting" ? "Server starting…" : state === "stopping" ? "Server stopping…" : crashed(i) ? "Server crashed" : "Server stopped";
     $("server-chip-text").textContent = text;
     $("server-dot").className = "dot " + (crashed(i) ? "crashed" : state || "");
+    // A phone has no room for that button: its Server tab carries the dot while there's something to say.
+    $("tab-server-dot").className = $("server-dot").className;
+    $("tab-server-dot").hidden = !configured || !state || state === "stopped" && !crashed(i);
   }
 
   function uptime(iso) {
@@ -12473,7 +13023,7 @@ function rowStripe(r) {
       card.append(h("h2", null, "Host a server for your friends"),
         h("p", { class: "lead" }, i.configured ? "The server folder " + i.folder + " isn't there any more." : "The app starts it, shows its console, and keeps its mods in step with your game."),
         h("div", { class: "row-actions" }, btn("Create server…", createServerDialog, "primary", { disabled: !connected }),
-          btn("Use an existing server folder…", chooseServerFolder, "", { disabled: !connected })));
+          btn("Use an existing server folder…", chooseServerFolder, "pc-only", { disabled: !connected })));
       return;
     }
     var state = i.state, bad = crashed(i);
@@ -12528,7 +13078,7 @@ function rowStripe(r) {
     if (bad) {
       card.append(h("div", { class: "warnbox bad" }, h("p", null, i.exitNote + "."),
         h("div", { class: "row-actions" },
-          i.crashReport ? btn("Show crash report", function () { api("POST", "/api/server/open-folder", { sub: "crash" }); }) : null,
+          i.crashReport ? btn("Show crash report", function () { api("POST", "/api/server/open-folder", { sub: "crash" }); }, "pc-only") : null,
           btn("Open the console", function () { setSub("console"); }))));
     }
     if (props["online-mode"] === "false") card.append(h("p", { class: "warnbox" }, "Online mode is off: anyone can join under any name, yours included. Turn it on in Settings unless you need it off."));
@@ -12565,12 +13115,12 @@ function rowStripe(r) {
   function serverMoreMenu(anchor, i) {
     var locked = !connected || i.creating || (i.state && i.state !== "stopped");
     popMenu(anchor, [
-      ["Open server folder", function () { api("POST", "/api/server/open-folder", {}).catch(function (e) { toast(e.message); }); }],
-      ["Open logs folder", function () { api("POST", "/api/server/open-folder", { sub: "logs" }).catch(function (e) { toast(e.message); }); }],
+      isRemote() ? false : ["Open server folder", function () { api("POST", "/api/server/open-folder", {}).catch(function (e) { toast(e.message); }); }],
+      isRemote() ? false : ["Open logs folder", function () { api("POST", "/api/server/open-folder", { sub: "logs" }).catch(function (e) { toast(e.message); }); }],
       ["Check server mods", function () { api("GET", "/api/check?side=server").then(function (res) { problemsDialog(res, {}); }, function (e) { toast(e.message); }); }],
       null,
       ["Create server…", createServerDialog, !connected || i.creating],
-      ["Add existing folder…", chooseServerFolder, locked]
+      isRemote() ? false : ["Add existing folder…", chooseServerFolder, locked]
     ]);
   }
 
@@ -12870,6 +13420,7 @@ function rowStripe(r) {
       b.setAttribute("aria-pressed", String(on));
       b.setAttribute("aria-selected", String(on));
     });
+    showPicked($("server-subnav"));
     SUBS.forEach(function (s) { $("server-" + s + "-panel").hidden = s !== sub; });
     if (sub === "overview") renderServerOverview();
     if (sub === "sync") { if (!srv.sync && !srv.syncLoading) loadSync(); else renderSync(); }
@@ -13427,7 +13978,7 @@ function rowStripe(r) {
       bar.classList.toggle("is-empty", !picked.length);
       var tail = h("span", { class: "count-label", style: "margin-left:auto" }, list.length + " of " + mods.length + " shown");
       if (!picked.length) {
-        bar.append(h("span", { class: "sel-count" }, "None selected", h("span", { class: "note" }, " · click to select, Shift+click for a range")),
+        bar.append(h("span", { class: "sel-count" }, "None selected", h("span", { class: "note" }, TOUCH ? " · tap to select" : " · click to select, Shift+click for a range")),
           h("span", { class: "sel-actions" }, h("button", { type: "button", class: "btn", disabled: true }, "Keep"),
             h("button", { type: "button", class: "btn danger-outline", disabled: true }, "Delete…")), tail);
         return;
@@ -13653,7 +14204,7 @@ function rowStripe(r) {
     var lan = h("dd");
     if (i.lanAddresses.length) i.lanAddresses.forEach(function (a) { lan.append(addr(a + suffix)); }); else lan.textContent = "No network address found";
     var join = h("div", null, h("h2", { style: "font-size:15px" }, "How friends join"),
-      h("dl", { class: "kv" },
+      h("dl", { class: "kv ways-in" },
         h("dt", null, "On this PC"), h("dd", null, addr("localhost" + suffix)),
         h("dt", null, "Same home network"), lan,
         h("dt", null, "From elsewhere"), h("dd", null, "Forward TCP port " + port + " on your router to " + (i.lanAddresses[0] || "this PC") + ", then give friends your public IP address. A tunnel such as playit.gg works without touching the router.")),
@@ -13675,7 +14226,7 @@ function rowStripe(r) {
     add("Java", i.java);
     var details = h("div", null, h("h2", { style: "font-size:15px" }, "Details"), kv,
       h("div", { class: "row-actions", style: "margin-top:10px" },
-        btn("Open server folder", function () { api("POST", "/api/server/open-folder", {}).catch(function (e) { toast(e.message); }); }),
+        btn("Open server folder", function () { api("POST", "/api/server/open-folder", {}).catch(function (e) { toast(e.message); }); }, "pc-only"),
         btn("Check server mods", function () { api("GET", "/api/check?side=server").then(function (res) { problemsDialog(res, {}); }, function (e) { toast(e.message); }); }),
         btn("Settings", function () { setSub("settings"); })));
     p.append(h("div", { class: "status-grid" }, join, details));
@@ -14058,7 +14609,7 @@ function rowStripe(r) {
         : "Automatic backups are off.";
       p.append(h("div", { class: "row-actions", style: "margin-bottom:4px" }, h("span", { class: "hint", style: "flex:1 1 260px" }, auto),
         btn("Restart & backup settings", function () { setSub("settings"); }),
-        btn("Open backups folder", function () { api("POST", "/api/worlds/open-folder").then(null, function (e) { toast(e.message); }); })));
+        btn("Open backups folder", function () { api("POST", "/api/worlds/open-folder").then(null, function (e) { toast(e.message); }); }, "pc-only")));
       var worlds = res.worlds.filter(function (w) { return w.side === "server"; });
       if (!worlds.length) p.append(h("p", { class: "search-empty" }, "The server has no world yet. It makes one the first time it starts."));
       worlds.forEach(function (w) { p.append(worldBlock(w, loadServerBackups)); });
@@ -14351,7 +14902,7 @@ function rowStripe(r) {
   // document handlers that close those popups.
   var popupAtPress = false;
   window.addEventListener("mousedown", function () {
-    popupAtPress = !!document.querySelector(".menu:not([hidden]), .pop-menu:not([hidden]), .pop, .inst-pop:not([hidden])");
+    popupAtPress = !!document.querySelector(".menu:not([hidden]), .pop-menu:not([hidden]), .pop, .inst-pop:not([hidden]), .filt-sheet:not([hidden]), .more-sheet:not([hidden])");
   }, true);
   function selectionToClear() {
     if (currentView === "mods" || currentView === "libraries") return Object.keys(selected).length ? clearSelection : null;
@@ -14384,8 +14935,9 @@ function rowStripe(r) {
     var action = e.target.closest("button[data-action]");
     if (action) {
       var kind = action.getAttribute("data-action");
-      if (busy[hit.row.key] && kind !== "details" && kind !== "filter-tag") return;
+      if (busy[hit.row.key] && kind !== "details" && kind !== "filter-tag" && kind !== "menu") return;
       if (kind === "toggle") setEnabled([hit.row], hit.row.status === "disabled");
+      else if (kind === "menu") { var at = action.getBoundingClientRect(); openMenu(menuKeysForRow(hit.row), at.left, at.bottom + 4, action); }
       else if (kind === "update") updateMods([hit.row]);
       else if (kind === "details") openDetails(hit.row);
       else if (kind === "filter-tag") (e.ctrlKey || e.metaKey || e.altKey ? toggleExclude : toggleTag)(action.getAttribute("data-tag"));
@@ -14747,7 +15299,7 @@ function rowStripe(r) {
     api("POST", "/api/tags/create", { name: name, description: $("tag-new-desc").value }).then(function () {
       $("tag-new-name").value = "";
       $("tag-new-desc").value = "";
-      toast("Added the " + name + " tag. Right-click mods (or select several) to apply it.");
+      toast("Added the " + name + " tag. " + MENU_CLICK + " mods (or select several) to apply it.");
     }, function (e2) {
       err.textContent = e2.message;
       err.hidden = false;
@@ -14768,7 +15320,16 @@ function rowStripe(r) {
   $("open-search").addEventListener("click", openSearch);
   $("search-close").addEventListener("click", closeSearch);
   $("search-scrim").addEventListener("mousedown", function (e) { if (e.target === $("search-scrim")) closeSearch(); });
-  $("search-form").addEventListener("submit", function (e) { e.preventDefault(); search.askAuthor = true; runSearch(true); search.askAuthor = false; });
+  // Entered: at once, without the search the last letter typed was about to start (it would drop an author's lookup).
+  // A phone's keyboard goes away, so the results show.
+  function submitSearch() {
+    clearTimeout(searchTimer);
+    if (TOUCH) $("search-q").blur();
+    search.askAuthor = true;
+    runSearch(true);
+    search.askAuthor = false;
+  }
+  $("search-form").addEventListener("submit", function (e) { e.preventDefault(); submitSearch(); });
   var searchTimer = 0;
   $("search-q").addEventListener("input", function () {
     clearTimeout(searchTimer);

@@ -25,6 +25,7 @@ It's a small native window (WinForms + WebView2) with a local web page inside. T
   - Checks for updates and shows every changelog between your version and the new one before updating.
   - Lets you switch to any older or newer version.
   - Searches and installs mods, together with the mods they require. Filters for category and side, and "more like this".
+  - Searches by author: type `@name` in Add mods, or click an author's name, for everything they make. Finds people and organisations on Modrinth, and the same author on CurseForge.
   - Checks every download against Modrinth's checksum.
 - **Pre-launch check:** on demand (the Check mods button), the app reads every jar's `neoforge.mods.toml` / `mods.toml` / `fabric.mod.json`. It reports what would stop NeoForge from loading, with one-click fixes:
   - required mods that are missing or turned off, with Install it / Add all missing (found through the requiring mod's own Modrinth or CurseForge listing, then by id or name; each download checked to contain that mod). This includes what mods bundled inside a jar require: Create Aeronautics is a shell whose bundled parts need Create, Flywheel and Sable;
@@ -110,7 +111,7 @@ It's a small native window (WinForms + WebView2) with a local web page inside. T
 
 - **Settings** (the gear): thirteen sections in two groups, one setting per row, each with a small preview and its own reset. **Looks**: Quick looks (16 colour looks such as Overworld, Nether, Cherry Grove and Ice, 7 styles such as Blocky, Soft and Glass, and your own saved looks, which can be copied as text to another computer and undone after a reset), Colours, Background (glow, plain, block grid and others, or a picture of your own with its dimming, blur and fit), Shapes, Text (fonts, the title, size), Layout (tabs, side panels, density, animation), Mod list (list, cards or tiles, and what each row shows) and Tags. **App**: Automatic, Play and updates, Other devices, Folders, and Changelog. The defaults are the intended look; only changes are saved, in the local settings file.
 - **Changelog**: what changed in each update, from `CHANGELOG.md` (built into the exe), under Settings › Changelog. The first time the app opens after an update, a note offers What's new: the changes since it was last opened.
-- **Remote access** (Settings › Other devices, off by default): the app's page on a phone or another computer, over the home network or a private VPN such as Tailscale (for reaching it from anywhere). A gate on the next port (8738) drops connections from public addresses and lets a device through only once it's paired with an 8-digit code shown on the PC (10 minutes, 5 tries); the device keeps a random key as a cookie and only its hash is stored. Paired devices are listed there and can be removed. Things that open a window on the PC (folder pickers, Show in folder) are refused from other devices, and pairing is managed only on the PC. On a phone the layout fits the screen: one swipeable row of tabs, folded side panels, full-width menus, and a long press for a row's menu.
+- **Remote access** (Settings › Other devices, off by default): the app's page on a phone or another computer, over the home network or a private VPN such as Tailscale (for reaching it from anywhere). A gate on the next port (8738) drops connections from public addresses and lets a device through only once it's paired with an 8-digit code shown on the PC (10 minutes, 5 tries); the device keeps a random key as a cookie and only its hash is stored. Paired devices are listed there and can be removed. Things that open a window on the PC (folder pickers, Show in folder) are refused from other devices, and pairing is managed only on the PC. On a phone, upright or on its side, the page is laid out for a thumb: the sections are icons along the bottom, each list's sorting and filters wait behind one Filters button, menus and windows come up from the bottom, and a row's other actions are behind its ⋯ button or a long press.
 - **Look**: a calm, ordinary-app look with the game's touch kept in the pixel-font title and PLAY button, the colours and the square-corners option: flat buttons, sentence-case labels and tinted picked segments.
 - **Tag colours**: each tag keeps the automatic colour it got the first time it was seen (saved in the settings file), so it's the same every time and in every folder. Click a tag's colour dot in Manage tags to pick any colour; "automatic colour" undoes it.
 - **Tag search**: the Tags column, Manage tags and the right-click menu's tag list each have a search box that matches a tag's name or what it means. In the right-click menu, Enter ticks the first match.
@@ -178,6 +179,7 @@ The script uses the C# compiler that ships with Windows (no SDK needed). It synt
 | `source/FixVersions.cs` | Finding versions that fit for the pre-launch check |
 | `source/MissingDeps.cs` | Finding and installing mods the pre-launch check finds missing |
 | `source/CrossSite.cs` | Finding the Modrinth twin of each CurseForge search result |
+| `source/Authors.cs` | Searching by author: people and organisations on Modrinth, and the same author on CurseForge |
 | `source/Loose.cs` | Matching jars by mod id and name when no file matches exactly |
 | `source/Crash.cs` | Reading the last crash report and naming the mods it points at |
 | `source/ModExtras.cs` | Notes, pinned versions, skipped updates and release channels |
@@ -194,11 +196,13 @@ The script uses the C# compiler that ships with Windows (no SDK needed). It synt
 | `source/build.ps1` | Build script |
 | `source/make-icon.ps1`, `source/icon-source.png` | Builds the icon (`app.ico`) from the source picture: the front of Minecraft's chiseled bookshelf, which belongs to Mojang (see Credits and `icon-source-NOTICE.txt`) |
 | `source/fonts/` | The pixel font for the title, PLAY and headings: [Minecraft](https://github.com/IdreesInc/Minecraft-Font) by Idrees Hassan, SIL Open Font License 1.1 (`Minecraft-OFL.txt`). Built into the page, so it works offline |
+| `source/icons/` | The licence of the phone layout's icons, from [Lucide](https://lucide.dev); the drawings themselves are in the page |
 
 ## Credits
 
 - **App icon:** the front of Minecraft's chiseled bookshelf block, from its texture. It isn't this project's work: the block, its textures and the Minecraft name belong to Mojang AB and Microsoft. It's used as Mojang's Minecraft Usage Guidelines allow for free, non-commercial fan projects (see `source/icon-source-NOTICE.txt`).
 - **Pixel font:** [Minecraft](https://github.com/IdreesInc/Minecraft-Font) by Idrees Hassan, SIL Open Font License 1.1.
+- **Phone layout icons:** [Lucide](https://lucide.dev), ISC License, some of them from Feather by Cole Bemis, MIT License (`source/icons/Lucide-LICENSE.txt`).
 - **Ad blocking in the tabs:** [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) by Raymond Hill, GPLv3, downloaded from its own releases, not included here.
 - **Browser engine:** Microsoft Edge WebView2, under its own license (`source/lib/WebView2-LICENSE.txt`).
 

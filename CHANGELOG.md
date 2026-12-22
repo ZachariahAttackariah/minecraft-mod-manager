@@ -3,6 +3,17 @@
 What changed in Minecraft Mod Manager, newest first. The app shows this under Settings â†’ Changelog,
 and after an update it offers what's new since the last time it was opened.
 
+## 2026-12-22
+- A new layout for phones. Mods, Packs, Configs, Server and More are icons along the bottom of the screen, the header takes two short rows, and the list starts about twice as high up. A mod's row keeps its switch and an Update button; its other actions are behind ⋯, or hold the row. A phone on its side gets the same layout.
+- On a phone, one Filters button beside each search box holds the sorting, the sides, the tags and the other filters, and shows how many are on. Menus and windows come up from the bottom, with buttons big enough for a finger. Configs shows either the files or the open one, and the keyboard on Key Binds comes up when a key is being changed.
+- On a phone, hints say tap and hold instead of click and right-click, and what only helps at the PC is left out (keyboard shortcuts, Open in Notepad, Show in folder).
+- Searching by author (type @name in Add mods, or pick an author's name) also finds organisations such as CaffeineMC and Team Resourceful, and names with spaces. Picking a name from one site looks for the same author on the other. An author with nothing of the kind on show gets buttons to what they do make.
+- Fixed: on a phone, the menu beside Add mods opened near the top of the screen, and tapping outside a menu to close it could select the search box.
+- Fixed: on a phone, a config file opened out of sight below the list of files, and Clear was off the screen when mods were selected.
+- Fixed: with both sites on, Add mods could freeze when the results didn't fill the window: for an author who is on only one of the sites, or with a side picked.
+- Fixed: when an author couldn't be found, the page kept the name of the author before. Pressing Enter right after typing a name could also drop the search.
+- Fixed: Features can sort items by most recipes or most used, and biomes by most mobs or most ores. Those choices never showed.
+
 ## 2026-12-21
 - Many more ways to change how it looks, under Settings › Looks. 16 colour looks (Old Forest, Taiga, Ocean, Cherry Grove, Ice and others beside the old five) and 7 styles (Calm, Blocky, Soft, Glass, Minimal, Lines, Dense) set several things at once. Below them, one at a time: more accent colours and a second accent, dark and light shades or one of your own, a light theme by day, contrast, ten backgrounds, how a background picture fits, shows and blurs, panels, corners, buttons, PLAY, switches, scroll bars, fonts, the app's title, page width, tabs along the top or down the left, side panels on either side or hidden, where messages appear, row spacing, rows, cards or tiles, icon size and shape, a stripe for a mod's side or first tag, and the shape and colours of tags. Each has a small preview and its own reset.
 - Your own looks: save the look you have under a name, copy it as text to use on another computer, or put everything back with Reset all (which can be undone). The default look is the same as before.

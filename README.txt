@@ -30,7 +30,8 @@ Settings (the gear at the right end of the section tabs)
                       this PC and the phone, same account). Open one of the addresses shown on the device,
                       choose Pair a device here and type the 8-digit code there. Each device is paired once;
                       remove it here to lock it out. Folder pickers and Show in folder only work on the PC.
-                      On a phone, swipe the section tabs and hold a row for its menu.
+                      On a phone the sections are along the bottom (the rest are under More); tap a row's
+                      dots, or hold the row, for its menu.
   Folders ........... the mods folder and the server folder (open or change), the app's data folder
                       (snapshots, backups, notes, presets) and the app's own folder (settings, actions.log).
   Mod list .......... open on (Mods, Libraries, Packs, Server, Snapshots, or wherever you left off),
@@ -613,6 +614,8 @@ Credits
                       (source\icon-source-NOTICE.txt).
   Pixel font ........ "Minecraft" by Idrees Hassan (github.com/IdreesInc/Minecraft-Font), SIL Open Font
                       License 1.1.
+  Phone icons ....... Lucide (lucide.dev), ISC License, some from Feather by Cole Bemis, MIT License
+                      (source\icons\Lucide-LICENSE.txt).
   Ad blocking ....... uBlock Origin Lite by Raymond Hill (github.com/uBlockOrigin/uBOL-home), GPLv3, downloaded
                       from its own releases, not included here.
   Browser engine .... Microsoft Edge WebView2, under its own license (source\lib\WebView2-LICENSE.txt).

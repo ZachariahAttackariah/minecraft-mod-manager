@@ -1,6 +1,6 @@
 // Authors: clicking an author's name (a search result, or a mod's details) shows everything of theirs in Add mods,
 // with switches for their mods, resource packs, data packs and shader packs. The searches take an author filter:
-// Modrinth's by username (the "author" its search results carry), CurseForge's by author id.
+// Modrinth's by username (the "author" its search results carry) or by organisation, CurseForge's by author id.
 
 using System;
 using System.Collections.Generic;
@@ -12,78 +12,147 @@ namespace MinecraftModManager
 {
     static partial class Program
     {
-        // A Modrinth search facet for one author's projects, or null when there's no author.
-        static string AuthorFacet(string author)
+        // What a Modrinth username or an organisation's address can be; a search filter with anything else is refused.
+        static readonly Regex ModrinthName = new Regex(@"^[A-Za-z0-9_.\-]{1,64}$");
+
+        // The Modrinth search facet for an author's projects (any of what's in it), or null when there's no author.
+        // Modrinth's search can't be asked for every organisation by name, so an organisation's projects are listed
+        // one by one.
+        static string[] AuthorFacet(string author, string org)
         {
-            if (string.IsNullOrWhiteSpace(author)) return null;
-            author = author.Trim();
-            if (!Regex.IsMatch(author, @"^[\w.\- ]{1,64}$")) throw new UserError("That isn't an author's name.");
-            return "author:" + author;
+            var any = new List<string>();
+            if (!string.IsNullOrWhiteSpace(author))
+            {
+                if (!ModrinthName.IsMatch(author.Trim())) throw new UserError("That isn't an author's name.");
+                any.Add("author:" + author.Trim());
+            }
+            if (!string.IsNullOrWhiteSpace(org))
+            {
+                List<string> projects = OrgProjects(org.Trim());
+                if (projects.Count == 0 && any.Count == 0) throw new UserError("That organisation has nothing on Modrinth any more.");
+                any.AddRange(projects.Take(300).Select(id => "project_id:" + id));
+            }
+            return any.Count > 0 ? any.ToArray() : null;
         }
 
-        // An author typed into the search bar ("@name"). Modrinth: a search for their projects, which also gives the
-        // name as Modrinth spells it (users and organisations alike). CurseForge has no author lookup, but its search
-        // matches author names, so an author of one of the results with exactly that name gives their id.
-        static Dictionary<string, object> FindAuthor(string typed)
+        static readonly Dictionary<string, KeyValuePair<DateTime, List<string>>> ProjectsByOrg = new Dictionary<string, KeyValuePair<DateTime, List<string>>>();
+
+        // The ids of an organisation's projects on Modrinth, kept for ten minutes. slug: its address there.
+        static List<string> OrgProjects(string slug)
         {
-            string name = (typed ?? "").Trim().TrimStart('@').Trim();
+            if (!ModrinthName.IsMatch(slug)) throw new UserError("That isn't an organisation's name.");
+            lock (ProjectsByOrg)
+            {
+                KeyValuePair<DateTime, List<string>> kept;
+                if (ProjectsByOrg.TryGetValue(slug, out kept) && DateTime.UtcNow - kept.Key < TimeSpan.FromMinutes(10)) return kept.Value;
+            }
+            List<string> ids = A(HttpJson("GET", "https://api.modrinth.com/v3/organization/" + Uri.EscapeDataString(slug) + "/projects", null))
+                .Select(p => S(D(p), "id")).Where(id => id != null).ToList();
+            lock (ProjectsByOrg) ProjectsByOrg[slug] = new KeyValuePair<DateTime, List<string>>(DateTime.UtcNow, ids);
+            return ids;
+        }
+
+        // An author typed into the search bar ("@name"), or one clicked on a result of one site, to find them on the
+        // other (site: the one to ask). Modrinth: a search for their projects, which also gives the name as Modrinth
+        // spells it, and the organisation of that name. CurseForge has no author lookup, but its search matches author
+        // names, so an author of one of the results with exactly that name gives their id. project: a Modrinth
+        // project of theirs, for a name that isn't quite the same on both sites (AlikeNames).
+        static Dictionary<string, object> FindAuthor(string typed, string site, string project)
+        {
+            string name = Regex.Replace((typed ?? "").Trim().TrimStart('@').Trim(), @"\s+", " ");
             if (name.Length == 0) throw new UserError("Type an author's name after the @.");
-            AuthorFacet(name); // throws for a name no site could have
-            string mrName = null, cfName = null;
+            if (name.Length > 64) throw new UserError("That isn't an author's name.");
+            string mrName = null, org = null, orgName = null, cfName = null;
             long cfId = 0;
             var problems = new List<string>();
-            try
-            {
-                // Modrinth's author filter wants the name spelled exactly, capitals too: as typed, else the spelling
-                // of the user (or organisation) with that name, which Modrinth looks up whatever the capitals.
-                mrName = ModrinthAuthorProjects(name);
-                if (mrName == null)
-                {
-                    string user = S(D(ModrinthGet("/user/" + Uri.EscapeDataString(name))), "username");
-                    if (user != null && user != name) mrName = ModrinthAuthorProjects(user);
-                }
-                if (mrName == null)
-                {
-                    string org = S(D(HttpJson("GET", "https://api.modrinth.com/v3/organization/" + Uri.EscapeDataString(name), null)), "name");
-                    if (org != null && org != name) mrName = ModrinthAuthorProjects(org);
-                }
-            }
-            catch (UserError ex) { problems.Add("Modrinth: " + ex.Message); }
-            if (CfReady)
+            if (site != "curseforge")
             {
                 try
                 {
-                    Dictionary<string, object> result = D(CfHttp("GET", "/mods/search?gameId=" + CfMinecraft + "&sortField=2&sortOrder=desc&pageSize=50&searchFilter=" + Uri.EscapeDataString(name), null));
-                    foreach (object mod in A(Get(result, "data")))
+                    if (ModrinthName.IsMatch(name))
                     {
-                        Dictionary<string, object> author = D(A(Get(D(mod), "authors")).Select(D).FirstOrDefault(a => a != null && string.Equals((S(a, "name") ?? "").Trim(), name, StringComparison.OrdinalIgnoreCase)));
-                        if (author == null) continue;
-                        cfId = CfId(Get(author, "id"));
-                        cfName = S(author, "name");
+                        // As typed, else the spelling of the user with that name, which Modrinth finds whatever the capitals.
+                        mrName = ModrinthAuthorProjects(name);
+                        if (mrName == null)
+                        {
+                            string user = S(D(ModrinthGet("/user/" + Uri.EscapeDataString(name))), "username");
+                            if (user != null && user != name) mrName = ModrinthAuthorProjects(user);
+                        }
+                    }
+                    // An organisation goes by its address, which has no spaces: Team Resourceful is team-resourceful.
+                    foreach (string slug in new[] { name, name.Replace(' ', '-'), name.Replace(" ", "") }.Distinct().Where(x => ModrinthName.IsMatch(x)))
+                    {
+                        Dictionary<string, object> found = D(HttpJson("GET", "https://api.modrinth.com/v3/organization/" + Uri.EscapeDataString(slug), null));
+                        if (found == null || S(found, "slug") == null) continue;
+                        if (OrgProjects(S(found, "slug")).Count > 0) { org = S(found, "slug"); orgName = S(found, "name"); }
                         break;
                     }
+                    if (mrName == null && org == null && !string.IsNullOrEmpty(project))
+                    {
+                        string theirs = ModrinthAuthor(project);
+                        if (AlikeNames(theirs, name)) mrName = theirs;
+                    }
+                }
+                catch (UserError ex) { problems.Add("Modrinth: " + ex.Message); }
+            }
+            if (site != "modrinth" && CfReady)
+            {
+                try
+                {
+                    Dictionary<string, object> author = null;
+                    for (int page = 0; page < 3 && author == null; page++)
+                    {
+                        object[] mods = A(Get(D(CfHttp("GET", "/mods/search?gameId=" + CfMinecraft + "&sortField=2&sortOrder=desc&pageSize=50&index=" + page * 50 +
+                            "&searchFilter=" + Uri.EscapeDataString(name), null)), "data"));
+                        author = CfAuthors(mods).FirstOrDefault(a => string.Equals((S(a, "name") ?? "").Trim(), name, StringComparison.OrdinalIgnoreCase));
+                        if (mods.Length < 50) break;
+                    }
+                    if (author == null && !string.IsNullOrEmpty(project))
+                    {
+                        string slug;
+                        lock (ModrinthLock) slug = S(GetProject(project), "slug");
+                        if (slug != null)
+                            author = CfAuthors(A(Get(D(CfHttp("GET", "/mods/search?gameId=" + CfMinecraft + "&slug=" + Uri.EscapeDataString(slug), null)), "data")))
+                                .FirstOrDefault(a => AlikeNames(S(a, "name"), name));
+                    }
+                    cfId = CfId(Get(author, "id"));
+                    cfName = S(author, "name");
                 }
                 catch (UserError ex) { problems.Add("CurseForge: " + ex.Message); }
             }
-            if (mrName == null && cfId == 0)
+            if (mrName == null && org == null && cfId == 0 && string.IsNullOrEmpty(site))
                 throw new UserError(problems.Count > 0 ? "Couldn't look " + name + " up. " + string.Join(" ", problems)
                     : "No author called " + name + " has anything on Modrinth" + (CfReady ? " or CurseForge" : "") + ".");
-            return Obj("ok", true, "name", mrName ?? cfName, "mr", mrName != null, "cfId", cfId);
+            return Obj("ok", true, "name", mrName ?? orgName ?? cfName ?? name, "mr", mrName, "org", org, "cfId", cfId);
+        }
+
+        static IEnumerable<Dictionary<string, object>> CfAuthors(object[] mods)
+        {
+            return mods.SelectMany(m => A(Get(D(m), "authors"))).Select(D).Where(a => a != null);
+        }
+
+        // The same person under nearly the same name (Darkhax and DarkhaxDev, Shadows_of_Fire and ShadowsOfFire): one
+        // name holds the other. People who only share a project, under names of their own, aren't mixed up.
+        static bool AlikeNames(string a, string b)
+        {
+            a = Regex.Replace((a ?? "").ToLowerInvariant(), "[^a-z0-9]", "");
+            b = Regex.Replace((b ?? "").ToLowerInvariant(), "[^a-z0-9]", "");
+            string part = a.Length <= b.Length ? a : b, whole = a.Length <= b.Length ? b : a;
+            return part.Length > 0 && (part == whole || (part.Length >= 5 && whole.Contains(part)));
         }
 
         // The author's name as Modrinth's search gives it, when it finds any project of theirs; else null.
         static string ModrinthAuthorProjects(string author)
         {
-            if (AuthorFacet(author) == null) return null;
-            string facets = new JavaScriptSerializer().Serialize(new object[] { new[] { "author:" + author.Trim() } });
+            string facets = new JavaScriptSerializer().Serialize(new object[] { AuthorFacet(author, null) });
             Dictionary<string, object> result = D(ModrinthGet("/search?limit=1&facets=" + Uri.EscapeDataString(facets)));
             return S(D(A(Get(result, "hits")).FirstOrDefault()), "author");
         }
 
         static readonly Dictionary<string, string> AuthorByProject = new Dictionary<string, string>();
 
-        // A Modrinth project's author as its search results name them (an organisation's projects carry the
-        // organisation), so the author filter finds the same person. Asked once per project, then kept.
+        // A Modrinth project's author as its search results name them, so the author filter finds the same person.
+        // Asked once per project, then kept.
         static string ModrinthAuthor(string projectId)
         {
             if (string.IsNullOrEmpty(projectId)) return null;

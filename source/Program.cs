@@ -413,14 +413,14 @@ namespace MinecraftModManager
                 {
                     int offset;
                     int.TryParse(req.QueryString["offset"], out offset);
-                    SendJson(ctx, 200, ModrinthSearch(req.QueryString["q"], offset, req.QueryString["sort"], req.QueryString["category"], req.QueryString["side"], req.QueryString["author"]));
+                    SendJson(ctx, 200, ModrinthSearch(req.QueryString["q"], offset, req.QueryString["sort"], req.QueryString["category"], req.QueryString["side"], req.QueryString["author"], req.QueryString["org"]));
                     return;
                 }
                 if (method == "GET" && path == "/api/packs/search")
                 {
                     int offset;
                     int.TryParse(req.QueryString["offset"], out offset);
-                    SendJson(ctx, 200, SearchPacks(req.QueryString["kind"], req.QueryString["place"], req.QueryString["q"], offset, req.QueryString["sort"], req.QueryString["author"]));
+                    SendJson(ctx, 200, SearchPacks(req.QueryString["kind"], req.QueryString["place"], req.QueryString["q"], offset, req.QueryString["sort"], req.QueryString["author"], req.QueryString["org"]));
                     return;
                 }
                 if (method == "GET" && path == "/api/curseforge/packs/search")
@@ -467,7 +467,7 @@ namespace MinecraftModManager
                             result = ProjectPreview(req.QueryString["id"], req.QueryString["kind"]);
                             break;
                         case "/api/author/find":
-                            result = FindAuthor(req.QueryString["name"]);
+                            result = FindAuthor(req.QueryString["name"], req.QueryString["site"], req.QueryString["project"]);
                             break;
                         case "/api/project/versions":
                             result = PreviewVersions(req.QueryString["id"], req.QueryString["kind"]);
@@ -1586,15 +1586,15 @@ namespace MinecraftModManager
 
         // category: a Modrinth category slug (or empty). side: "client" (client-only mods), "server"
         // (mods that do something on a server), or empty.
-        static Dictionary<string, object> ModrinthSearch(string query, int offset, string sort, string category = null, string side = null, string author = null)
+        static Dictionary<string, object> ModrinthSearch(string query, int offset, string sort, string category = null, string side = null, string author = null, string org = null)
         {
             string index = sort == "downloads" || sort == "updated" || sort == "newest" || sort == "follows" ? sort : "relevance";
             var facetList = new List<object> { new[] { "project_type:mod" }, new[] { "categories:" + loader }, new[] { "versions:" + gameVersion } };
             if (!string.IsNullOrEmpty(category) && Regex.IsMatch(category, "^[a-z-]{2,30}$")) facetList.Add(new[] { "categories:" + category });
             if (side == "client") facetList.Add(new[] { "server_side:unsupported" });
             else if (side == "server") facetList.Add(new[] { "server_side:required", "server_side:optional" });
-            string byAuthor = AuthorFacet(author);
-            if (byAuthor != null) facetList.Add(new[] { byAuthor });
+            string[] byAuthor = AuthorFacet(author, org);
+            if (byAuthor != null) facetList.Add(byAuthor);
             string facets = new JavaScriptSerializer().Serialize(facetList.ToArray());
             Dictionary<string, object> result = D(ModrinthGet("/search?limit=20&offset=" + Math.Max(0, offset) + "&index=" + index +
                 "&query=" + Uri.EscapeDataString(query ?? "") + "&facets=" + Uri.EscapeDataString(facets)));
