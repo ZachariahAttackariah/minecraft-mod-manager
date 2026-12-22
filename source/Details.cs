@@ -155,7 +155,7 @@ namespace MinecraftModManager
             bool pack = PackKinds.Contains(kind ?? "");
             if (id.StartsWith("cf:"))
             {
-                if (!CfReady) throw new UserError("Previews of CurseForge projects need a CurseForge API key (Settings > Sources).");
+                if (!CfReady) throw new UserError("Previews of CurseForge projects need a CurseForge API key (Settings › Play and updates).");
                 long cf = CfId(id.Substring(3));
                 Dictionary<string, object> mod = CfMod(cf);
                 if (mod == null) throw new UserError("CurseForge doesn't have that project any more.");
@@ -201,7 +201,7 @@ namespace MinecraftModManager
             bool pack = PackKinds.Contains(kind ?? "");
             if (id.StartsWith("cf:"))
             {
-                if (!CfReady) throw new UserError("CurseForge versions need a CurseForge API key (Settings > Sources).");
+                if (!CfReady) throw new UserError("CurseForge versions need a CurseForge API key (Settings › Play and updates).");
                 long cf = CfId(id.Substring(3));
                 Dictionary<string, object> mod = CfMod(cf);
                 if (mod == null) throw new UserError("CurseForge doesn't have that project any more.");

@@ -3,6 +3,18 @@
 What changed in Minecraft Mod Manager, newest first. The app shows this under Settings â†’ Changelog,
 and after an update it offers what's new since the last time it was opened.
 
+## 2026-12-21
+- Many more ways to change how it looks, under Settings › Looks. 16 colour looks (Old Forest, Taiga, Ocean, Cherry Grove, Ice and others beside the old five) and 7 styles (Calm, Blocky, Soft, Glass, Minimal, Lines, Dense) set several things at once. Below them, one at a time: more accent colours and a second accent, dark and light shades or one of your own, a light theme by day, contrast, ten backgrounds, how a background picture fits, shows and blurs, panels, corners, buttons, PLAY, switches, scroll bars, fonts, the app's title, page width, tabs along the top or down the left, side panels on either side or hidden, where messages appear, row spacing, rows, cards or tiles, icon size and shape, a stripe for a mod's side or first tag, and the shape and colours of tags. Each has a small preview and its own reset.
+- Your own looks: save the look you have under a name, copy it as text to use on another computer, or put everything back with Reset all (which can be undone). The default look is the same as before.
+- Shorter wording across the app: messages, page introductions, settings and tooltips.
+- Tidier pages. The bar for selected mods only shows when something is selected, at the bottom of the window. Snapshots come first on their page, Cleanup only lists what has something to clean, Recent changes are grouped by day in plain words, the keyboard on Key Binds has bigger keys, and the Biomes list on Features folds like the other side panels.
+- On a phone: the header takes two rows instead of four, and the folded side panels share one.
+- Fixed: Back went to the wrong page, or left the app, after moving between tabs. Each page also keeps its place when you come back to it.
+- Fixed: a setting or look that couldn't be saved still said it had been.
+- Fixed: white text on bright accent colours was hard to read; it's dark there now.
+- Fixed: opening the Server page with no server set up asked for a comparison that could only fail.
+- Fixed: renaming a snapshot had no Save button, and restoring one that already matches offered "Restore 0 changes".
+
 ## 2026-12-20
 - Fixed: an instance's memory setting could be ignored by the launcher, so the game ran with the launcher's 4 GB default and crashed (Testing Environment ran out of memory loading Terrain Diffusion after being set to 20 GB). The app added the memory lines at the end of instance.cfg, which since the launcher started saving column widths there is its [UI] section, where it never reads them. Memory now goes into [General] with the instance's other settings, the app reads settings only from there (so it shows the memory the game really gets), and Play moves any memory setting left in the wrong place back where the launcher reads it.
 - Fixed: shared mods weren't being kept out of Syncthing. Syncthing marks each folder's .stignore hidden, and Windows refused to replace a hidden file, so every update of the ignore lists failed ("Access to the path ... is denied" in actions.log). The list is now rewritten in place.

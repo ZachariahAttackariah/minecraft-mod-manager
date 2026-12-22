@@ -469,7 +469,7 @@ namespace MinecraftModManager
             lock (remoteLock)
             {
                 bool live = pairCode != null && DateTime.UtcNow < pairExpires;
-                if (!live) { RemoteReply(s, 200, "text/html; charset=utf-8", PairPage("No code is waiting. On the PC, open Settings > Remote Access and choose Pair a device.")); return; }
+                if (!live) { RemoteReply(s, 200, "text/html; charset=utf-8", PairPage("No code is waiting. On the PC, open Settings › Other devices and choose Pair a device.")); return; }
                 if (code != pairCode)
                 {
                     pairTries++;

@@ -84,7 +84,7 @@ namespace MinecraftModManager
             if (!File.Exists(UserCssPath))
                 File.WriteAllText(UserCssPath,
                     "/* Your own styles for Minecraft Mod Manager. They load after the app's own, so anything here wins.\n" +
-                    "   Save, then press \"Reload user.css\" in Settings > Look (or restart the app). Delete this file to undo it all.\n\n" +
+                    "   Save, then press \"Reload it\" in Settings › Folders (or restart the app). Delete this file to undo it all.\n\n" +
                     "   A few things to try (remove the slash-stars around a line to use it):\n\n" +
                     "   :root { --bg: #101418; --surface: #182028; }        darker panels\n" +
                     "   .row .mod-name { font-size: 16px; }                  bigger mod names\n" +

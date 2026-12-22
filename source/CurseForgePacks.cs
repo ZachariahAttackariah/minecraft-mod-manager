@@ -82,7 +82,7 @@ namespace MinecraftModManager
 
         static Dictionary<string, object> CurseForgePackSearch(string kind, string placeId, string query, int offset, string sort, long authorId = 0)
         {
-            if (!CfReady) throw new UserError("CurseForge search needs a CurseForge API key (Settings > Sources).");
+            if (!CfReady) throw new UserError("CurseForge search needs a CurseForge API key (Settings › Play and updates).");
             PackPlace place = FindPlace(kind, placeId);
             long classId = CfPackClass(kind);
             // CurseForge sort fields: 2 popularity, 3 last updated, 6 total downloads, 11 release date.

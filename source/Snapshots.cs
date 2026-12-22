@@ -321,7 +321,7 @@ namespace MinecraftModManager
                 List<RestoreStep> steps = PlanRestore(dir, snap);
                 if (!steps.Any(s => s.Kind != "missing")) throw new UserError("The mods folder already matches " + snap.name + ".");
                 foreach (RestoreStep s in steps.Where(s => s.Current != null && s.Kind != "missing")) AssertNotInUse(Path.Combine(dir, s.Current));
-                TakeSnapshot(dir, store, "Before restoring \"" + snap.name + "\"", true);
+                TakeSnapshot(dir, store, "Before restoring " + snap.name, true);
                 ApplyRestore(dir, steps);
                 Log("Snapshot  restored " + snap.name + " (" + steps.Count(s => s.Kind != "missing") + " changes)");
                 return Obj("ok", true, "steps", StepsObj(steps));

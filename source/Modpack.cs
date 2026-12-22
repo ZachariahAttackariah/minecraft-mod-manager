@@ -264,7 +264,7 @@ namespace MinecraftModManager
 
         static Dictionary<string, object> ImportCurseForgePack(ZipArchive zip, ZipArchiveEntry manifestEntry)
         {
-            if (!CfReady) throw new UserError("Importing a CurseForge pack needs a CurseForge key (Settings > Sources).");
+            if (!CfReady) throw new UserError("Importing a CurseForge pack needs a CurseForge key (Settings › Play and updates).");
             Dictionary<string, object> manifest = ReadZipJson(manifestEntry);
             Dictionary<string, object> minecraft = D(Get(manifest, "minecraft"));
             string mc = Str(minecraft, "version");
