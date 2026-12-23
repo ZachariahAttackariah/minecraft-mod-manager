@@ -291,6 +291,14 @@ button.result-author:hover, button.result-author:focus-visible { color: var(--in
 .drawer-scrim.centered { justify-content: center; align-items: center; padding: 24px; }
 .drawer.modal { width: min(780px, 100%); height: min(880px, 100%); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .drawer.modal.wide { width: min(880px, 100%); }
+/* Add mods is a little narrower than the page, so it follows Page width (Settings > Layout). Where two results fit
+   side by side, they do. */
+#search-scrim > .drawer { width: min(1250px, 100%); }
+html[data-width="narrow"] #search-scrim > .drawer { width: min(940px, 100%); }
+html[data-width="wide"] #search-scrim > .drawer { width: min(1620px, 100%); }
+html[data-width="full"] #search-scrim > .drawer { width: 100%; }
+#search-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(560px, 100%), 1fr)); column-gap: 24px; align-content: start; }
+#search-results > :not(.result) { grid-column: 1 / -1; }
 @media (max-width: 560px) { .drawer-scrim.centered { padding: 0; } .drawer.modal { height: 100%; border-radius: 0; } }
 .drawer-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 20px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 @media (max-width: 560px) { .result { grid-template-columns: 36px minmax(0, 1fr); } .result .btn { grid-column: 2; justify-self: start; } .result-icon { width: 36px; height: 36px; } }
@@ -477,6 +485,9 @@ body:has(.view:not([hidden]) .toolbar .selection-bar:not([hidden])) .wrap { padd
 .off-tag { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); padding: 1px 4px; font: 700 9.5px/1.2 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); background: var(--btn); border: 1px solid var(--bg); border-radius: 3px; box-shadow: 0 1px 2px var(--bevel-lo); white-space: nowrap; }
 .mod-name { font-weight: 600; font-size: 14.5px; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
 a.mod-name:hover { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 2px; }
+/* "by Vazkii", on what the search found by its author */
+.found-by { overflow-wrap: anywhere; }
+.mod-name:has(+ .found-by) { margin-right: 8px; }
 .file-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 2px; }
 .file { font: 400 12.5px/1.35 var(--font-mono); color: var(--muted); overflow-wrap: anywhere; min-width: 0; }
 /* What the mod is, in one line (the whole text is its tooltip and in Details). Every row has the line, empty or
@@ -1594,6 +1605,7 @@ button.mod-name:hover { text-decoration: underline; text-decoration-color: var(-
 .pack-row.is-off .pack-icon, .pack-row.is-off .pack-name { opacity: 0.55; }
 .pack-icon { width: 40px; height: 40px; border-radius: 4px; object-fit: cover; image-rendering: pixelated; background: var(--sunken); }
 .pack-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-weight: 600; overflow-wrap: anywhere; }
+.pack-name .found-by { font-weight: 400; }
 .pack-desc { margin: 2px 0; font-size: 13px; line-height: 1.35; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pack-meta { font: 400 12px/1.4 var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
 .pack-state { display: flex; align-items: center; gap: 6px; }
@@ -1799,7 +1811,8 @@ html[data-list="tiles"] #rows .c-check { position: absolute; left: 7px; top: 7px
 html[data-list="tiles"] #rows .row:is(:hover, :focus-within, .is-selected) .c-check { opacity: 1; }
 html[data-list="tiles"] #rows .c-name { grid-area: name; flex-direction: column; align-items: center; gap: 8px; width: 100%; text-align: center; }
 html[data-list="tiles"] #rows .c-name-text { display: grid; justify-items: center; width: 100%; }
-html[data-list="tiles"] #rows .mod-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12.5px; line-height: 1.25; }
+html[data-list="cards"] #rows .found-by { display: block; }
+html[data-list="tiles"] #rows .mod-name { margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12.5px; line-height: 1.25; }
 html[data-list="tiles"] #rows :is(.desc-line, .file, .c-version, .c-slots, .c-chips) { display: none; }
 html[data-list="tiles"] #rows .file-line { justify-content: center; }
 html[data-list="tiles"] #rows .c-actions { grid-area: actions; justify-content: center; }
@@ -2152,7 +2165,7 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
   #rows .c-name { align-items: center; }
   /* The marks sit beside the name, or under it when both don't fit on a line */
   html:not([data-list="tiles"]) #rows .c-name-text { flex: 1 1 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; }
-  #rows .mod-name { flex: 0 1 auto; min-width: 0; font-size: 15px; line-height: 1.25; text-align: left; }
+  #rows .mod-name { flex: 0 1 auto; min-width: 0; margin: 0; font-size: 15px; line-height: 1.25; text-align: left; }
   #rows .file-line { order: 1; flex-wrap: nowrap; gap: 6px; margin: 0; }
   #rows .desc-line { order: 2; flex: 1 1 100%; min-width: 0; margin-top: 0; font-size: 13px; }
   #rows .file, #rows .mark.labeled > span, .c-chips .none { display: none; }
@@ -2430,7 +2443,7 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
   <div class="toolbar" role="search">
     <label class="search">
       <span data-icon="search" data-size="15"></span>
-      <input id="q" type="search" placeholder="Search mods  ( / )" title="Search mod names and file names (also #tag, is:off, side:client…)" aria-label="Search mods or filenames" autocomplete="off" spellcheck="false">
+      <input id="q" type="search" placeholder="Mod or author  ( / )" title="Search names, file names and authors (also @author, #tag, is:off, side:client…)" aria-label="Search mods, file names or authors" autocomplete="off" spellcheck="false">
     </label>
     <div class="seg-control" id="status-control" role="group" aria-label="Filter by status"></div>
     <div class="seg-control" id="side-control" role="group" aria-label="Filter by side"></div>
@@ -2556,7 +2569,7 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
         <button class="check" type="button" id="packs-all" role="checkbox" aria-checked="false"></button>
         <label class="search">
           <span data-icon="search" data-size="15"></span>
-          <input id="packs-q" type="search" placeholder="Filter packs  ( / )" aria-label="Filter packs" autocomplete="off" spellcheck="false">
+          <input id="packs-q" type="search" placeholder="Pack or author  ( / )" title="Filter by name, description or author (@author for authors only)" aria-label="Filter packs by name or author" autocomplete="off" spellcheck="false">
         </label>
         <div class="seg-control" id="packs-show" role="group" aria-label="Filter by on or off"></div>
         <select id="packs-sort" class="sort-pick" aria-label="Sort by" title="Sort the list"></select>
@@ -3288,9 +3301,53 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
       if (info && !NAMES[r.key] && info.title) r.name = info.title;
       if (info && info.slug) r.slug = r.slug || info.slug;
       r.haystack = (r.name + " " + r.file + " " + (extOf(r).note || "")).toLowerCase();
+      r.authors = authorList("mods", r.file, r.jarAuthors);
     });
     m.rows.sort(function (a, b) { return a.name.localeCompare(b.name, undefined, { sensitivity: "base" }) || a.file.localeCompare(b.file); });
     m.byStatus.updates = m.present.filter(function (r) { return r.update; }).length;
+  }
+
+  // ---- Who made each mod and pack: the search boxes over the lists find those too ----
+  // A jar names its authors itself, so those come with the list. What Modrinth and CurseForge call them (Authors.cs)
+  // is asked for once the list shows, and joins in then.
+  var siteAuthors = { mods: {}, resourcepacks: {}, shaderpacks: {}, datapacks: {} }, authorsAsked = {};
+  function bareFile(f) { return String(f).toLowerCase().replace(/\.disabled$/, ""); }
+  // Names are compared without the marks between words: Shadows_of_Fire, ShadowsOfFire and "shadows of fire" are one.
+  function plainName(s) { return String(s).toLowerCase().replace(/[\s_.\-]+/g, ""); }
+  function authorList(kind, file, own) {
+    var seen = Object.create(null), list = [];
+    (siteAuthors[kind][bareFile(file)] || []).concat(own || []).forEach(function (n) {
+      var plain = plainName(n);
+      if (!plain || seen[plain]) return;
+      seen[plain] = true;
+      list.push({ name: n, low: n.toLowerCase(), plain: plain });
+    });
+    return list;
+  }
+  // The first of these authors the words are in, or "".
+  function authorIn(list, words) {
+    var plain = plainName(words), hit = (list || []).filter(function (a) { return a.low.indexOf(words) >= 0 || (plain && a.plain.indexOf(plain) >= 0); })[0];
+    return hit ? hit.name : "";
+  }
+  // The author something is in the list for, shown on its row: one asked for with @, or one that has words its own
+  // name and file don't.
+  function foundBy(list, haystack, by, words) {
+    if (by.length) return authorIn(list, by.concat(words).join(" ")) || authorIn(list, by[0]);
+    var rest = words.filter(function (w) { return haystack.indexOf(w) < 0; });
+    return rest.length ? authorIn(list, words.join(" ")) || authorIn(list, rest[0]) : "";
+  }
+  // What was found by its author goes below what was found by name.
+  function authorsLast(rows, by) { return rows.filter(function (r) { return !by(r); }).concat(rows.filter(by)); }
+  function loadAuthors(kind, place, files) {
+    var known = siteAuthors[kind], ask = kind + "|" + (place || "");
+    if (!hasToken || !connected || authorsAsked[ask] || files.every(function (f) { return known[bareFile(f)]; })) return;
+    authorsAsked[ask] = true;
+    api("GET", "/api/authors?kind=" + kind + (place ? "&place=" + encodeURIComponent(place) : "")).then(function (res) {
+      Object.keys(res.names).forEach(function (f) { known[bareFile(f)] = res.names[f]; });
+      if (kind !== "mods") { if (packs.q) renderPacks(); return; }
+      if (model) model.rows.forEach(function (r) { r.authors = authorList("mods", r.file, r.jarAuthors); });
+      if (state.q) render();
+    }, function () {}).then(function () { authorsAsked[ask] = false; }); // without an answer, the next look asks again
   }
 
   // ---- Per-mod extras: a note, a pinned version, a skipped update, a release channel (ModExtras.cs).
@@ -3430,7 +3487,8 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
       requiredBy: f ? f.requiredBy || 0 : 0,
       modId: f ? f.modId || null : null,
       version: f ? f.version : null,
-      jarDesc: f ? f.description || null : null
+      jarDesc: f ? f.description || null : null,
+      jarAuthors: f ? f.authors || [] : []
     };
   }
   // What a mod is, in a sentence: Modrinth's or CurseForge's summary when it's known there, else the jar's own.
@@ -3485,15 +3543,16 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
     return true;
   }
   // The search box understands a few words besides plain text (the shortcut sheet lists them):
-  //   #tag  -#tag  is:on  is:off  is:update  is:pinned  is:noted  is:new  is:unneeded  side:client|server|both|none
+  //   @author  #tag  -#tag  is:on  is:off  is:update  is:pinned  is:noted  is:new  is:unneeded  side:client|server|both|none
   var queryCache = { q: null, parsed: null };
   function parseQuery(q) {
     if (queryCache.q === q) return queryCache.parsed;
-    var parsed = { text: [], tags: [], notTags: [], is: [], side: [] };
+    var parsed = { text: [], by: [], tags: [], notTags: [], is: [], side: [] };
     q.split(/\s+/).forEach(function (w) {
       var m;
       if (!w) return;
-      if ((m = /^-#(.+)$/.exec(w))) parsed.notTags.push(m[1]);
+      if ((m = /^@(.*)$/.exec(w))) { if (m[1]) parsed.by.push(m[1]); }
+      else if ((m = /^-#(.+)$/.exec(w))) parsed.notTags.push(m[1]);
       else if ((m = /^#(.+)$/.exec(w))) parsed.tags.push(m[1]);
       else if ((m = /^is:(\w+)$/.exec(w))) parsed.is.push(m[1]);
       else if ((m = /^side:(\w+)$/.exec(w))) parsed.side.push(m[1]);
@@ -3506,7 +3565,8 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
   function isNewRow(r) { return r.modified && Date.now() - new Date(r.modified).getTime() < NEW_DAYS * 86400000; }
   function queryMatches(r, p) {
     var text = p.text.join(" ");
-    if (text && r.haystack.indexOf(text) < 0) return false;
+    if (text && r.haystack.indexOf(text) < 0 && !authorIn(r.authors, text)) return false;
+    if (!p.by.every(function (w) { return authorIn(r.authors, w); })) return false;
     var hasTag = function (t) { return r.tags.some(function (x) { return x.indexOf(t) === 0; }); };
     if (!p.tags.every(hasTag) || p.notTags.some(hasTag)) return false;
     if (p.side.length && p.side.indexOf(r.side) < 0) return false;
@@ -3517,6 +3577,10 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
         : w === "always" || w === "shared" ? isAlways(r) : w === "missing" ? r.status === "missing" : true;
     });
   }
+  function rowAuthor(r) {
+    var p = state.q ? parseQuery(state.q) : null;
+    return p && (p.by.length || p.text.length) ? foundBy(r.authors, r.haystack, p.by, p.text.length ? [p.text.join(" ")] : []) : "";
+  }
   // model.rows is already by name, so a stable sort by side keeps names in order within each side.
   var SIDE_ORDER = { client: 0, both: 1, server: 2, none: 3 };
   function visible() {
@@ -3526,7 +3590,7 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
     else if (state.sort === "added") rows.sort(function (a, b) { return ((b.modified || "") < (a.modified || "") ? -1 : (b.modified || "") > (a.modified || "") ? 1 : 0) * dir; });
     else if (state.sort === "size") rows.sort(function (a, b) { return ((b.size || 0) - (a.size || 0)) * dir; });
     else if (dir < 0) rows.reverse();
-    return rows;
+    return state.q ? authorsLast(rows, rowAuthor) : rows;
   }
   function setSort(key) {
     if (state.sort === key) state.sortDir = -state.sortDir;
@@ -4023,6 +4087,7 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
       var name = r.status === "missing"
         ? h("span", { class: "mod-name" }, r.name)
         : h("button", { type: "button", class: "mod-name", "data-action": "details", title: "Details, versions and changelogs" }, r.name);
+      var by = rowAuthor(r);
       var badges = [];
       if (r.status === "missing") badges.push(h("span", { class: "badge missing", title: "Listed in .mod-tags.json, but the jar isn't in the folder" }, "not in folder"));
       if (!r.tracked && r.status !== "missing") badges.push(h("span", { class: "badge untracked", title: "This jar has no entry in .mod-tags.json" }, "not in .mod-tags.json"));
@@ -4080,7 +4145,7 @@ html[data-theme][data-shade][data-bgstrength="strong"] { --glow-a: color-mix(in 
         // "Off" sits on the icon, so a turned-off mod's row is no taller than the others.
         h("div", { class: "c-name", role: "cell" }, h("span", { class: "icon-wrap" }, modIcon(r),
             r.status === "disabled" ? h("span", { class: "off-tag", title: "Turned off: renamed to .jar.disabled, so the game skips it" }, "off") : null),
-          h("div", { class: "c-name-text" }, name, h("div", { class: "desc-line", title: descOf(r) || null }, descOf(r)),
+          h("div", { class: "c-name-text" }, name, by ? h("span", { class: "result-author found-by" }, "by\u00a0" + by) : null, h("div", { class: "desc-line", title: descOf(r) || null }, descOf(r)),
             h("div", { class: "file-line" }, h("span", { class: "file" }, r.file), badges))),
         h("div", { class: "c-version col-version", role: "cell", title: ((r.mr && r.mr.versionNumber) || r.version || "") + (r.mr && r.mr.versionNumber ? " (from " + (r.mr.source === "curseforge" ? "CurseForge" : "Modrinth") + ")" : r.version ? " (from the jar)" : "") },
           (r.mr && r.mr.versionNumber) || r.version || "—"),
@@ -4152,7 +4217,7 @@ function rowStripe(r) {
     var ex = extOf(r), m = r.mr || {};
     return [r.file, r.status, r.name, r.tracked, r.tags.join(","), r.topics.join(","), r.update ? r.update.versionNumber + "/" + r.update.type : "",
       m.versionNumber, m.source, m.downloadsAllowed, m.icon, m.url, r.logo, r.held ? r.held.versionNumber + "/" + r.held.why : "", !!ex.pin, ex.note || "",
-      isNewRow(r), !!r.requiredBy, r.version, !!busy[r.key], r.slug, currentView === "libraries", descOf(r), checkoutTitle(r),
+      isNewRow(r), !!r.requiredBy, r.version, !!busy[r.key], r.slug, currentView === "libraries", descOf(r), checkoutTitle(r), rowAuthor(r),
       // Tags being filtered on come first on a row and show pressed; only rows that have one change.
       r.topics.filter(function (x) { return state.tags.indexOf(x) >= 0; }).join(",")].join("\u0001");
   }
@@ -4391,6 +4456,7 @@ function rowStripe(r) {
       render();
       refreshSearchMarks();
       whatChanged();
+      if (model) loadAuthors("mods", null, model.present.map(function (r) { return r.file; }));
       if (!gameBusy()) loadGame();
     }, function (e) {
       mr.error = e.message;
@@ -5144,6 +5210,7 @@ function rowStripe(r) {
       $("packs-check").disabled = false;
       renderPacks();
       refreshPackDetails();
+      if (packs.data) loadAuthors(kind, packs.data.place, packs.data.packs.filter(function (p) { return !p.folder; }).map(function (p) { return p.name; }));
       if (check && packs.data && !packs.data.modrinthError) {
         var n = packs.data.packs.filter(function (p) { return p.modrinth && p.modrinth.update; }).length;
         toast(n ? count(n, "update", "updates") + " available." : "Everything Modrinth knows about is up to date.");
@@ -5241,7 +5308,7 @@ function rowStripe(r) {
     $("packs-show-shared").disabled = !connected;
     $("packs-show-shared-k").textContent = nShared ? "(" + nShared + ")" : "";
 
-    var rows = packSorted(all.filter(function (p) { return packMatches(p, d); }), d.kind, f.sort);
+    var rows = authorsLast(packSorted(all.filter(function (p) { return packMatches(p, d); }), d.kind, f.sort), function (p) { return packAuthor(p, d); });
     packs.rows = rows;
     var slot = $("packs-selbar");
     slot.replaceChildren();
@@ -5302,10 +5369,21 @@ function rowStripe(r) {
     if (!skip && packSel(d)[p.name]) return true;
     if (skip !== "show" && !packShowTest(p, d, f.show)) return false;
     if (packs.q) {
-      var hay = (packTitle(p) + " " + p.name + " " + (p.description || "") + " " + (p.modrinth && p.modrinth.slug || "")).toLowerCase();
-      if (!packs.q.toLowerCase().split(/\s+/).every(function (w) { return !w || hay.indexOf(w) >= 0; })) return false;
+      var hay = packHaystack(p), q = packQuery(), who = authorList(d.kind, p.name);
+      if (!q.words.every(function (w) { return hay.indexOf(w) >= 0 || authorIn(who, w); }) || !q.by.every(function (w) { return authorIn(who, w); })) return false;
     }
     return true;
+  }
+  function packHaystack(p) { return (packTitle(p) + " " + p.name + " " + (p.description || "") + " " + (p.modrinth && p.modrinth.slug || "")).toLowerCase(); }
+  // The words typed over the list: each has to be somewhere in a pack or its authors; with @, in its authors.
+  function packQuery() {
+    var words = packs.q.toLowerCase().split(/\s+/).filter(Boolean), at = function (w) { return w.charAt(0) === "@"; };
+    return { by: words.filter(at).map(function (w) { return w.slice(1); }).filter(Boolean), words: words.filter(function (w) { return !at(w); }) };
+  }
+  function packAuthor(p, d) {
+    if (!packs.q) return "";
+    var q = packQuery();
+    return foundBy(authorList(d.kind, p.name), packHaystack(p), q.by, q.words);
   }
   // Shared packs (the Shared tab) are listed there; this list leaves them out unless "Show shared" is ticked (the same
   // setting as the Mods list's), or the folder shown is the Shared tab's own.
@@ -5450,7 +5528,7 @@ function rowStripe(r) {
       h("button", { type: "button", class: "act more-btn ph-only", "aria-haspopup": "menu", "aria-label": "More for " + packTitle(p), onclick: function (e) { var at = e.currentTarget.getBoundingClientRect(); packMenu(p, at.left, at.bottom + 4, e.currentTarget); } }, icon("dots")));
     var meta = [p.folder ? "folder" : formatBytes(p.size)];
     if (m) meta.push("Modrinth " + m.versionNumber);
-    var picked = !!packSel(d)[p.name];
+    var picked = !!packSel(d)[p.name], by = packAuthor(p, d);
     var check = h("button", { type: "button", class: "check", role: "checkbox", "aria-checked": String(picked), "aria-label": "Select " + packTitle(p),
       onclick: function (e) { e.stopPropagation(); togglePack(d, p, e.shiftKey); } });
     return h("div", { class: "pack-row" + (off ? " is-off" : "") + (picked ? " is-selected" : ""), "data-name": p.name, "aria-busy": busyNow ? "true" : null,
@@ -5462,6 +5540,7 @@ function rowStripe(r) {
       h("div", { style: "min-width:0" },
         h("div", { class: "pack-name" },
           h("button", { type: "button", class: "result-title", title: m ? "Details, versions and gallery" : "Details", onclick: function () { openPackDetails(d, p); } }, packTitle(p)),
+          by ? h("span", { class: "result-author found-by" }, "by\u00a0" + by) : null,
           m && m.update ? h("span", { class: "badge update", title: "Newer on Modrinth" }, "update → " + m.update.versionNumber) : null),
         p.description ? h("div", { class: "pack-desc" }, p.description) : null,
         h("div", { class: "pack-meta" }, h("span", { class: "wide-only" }, p.name + " · "), meta.join(" · "), p.shared ? h("span", { class: "ph-only" }, " · shared") : null)),
@@ -10121,6 +10200,7 @@ function rowStripe(r) {
     ["Ctrl+click a tag", "Hide mods with that tag"],
     ["Right-click", "Actions for a mod (and its tags), a feature, a pack, a server mod or a key bind; selects it first"],
     ["#tag  -#tag", "In the search box: with / without a tag. Also is:off, is:update, is:new, is:pinned, is:noted, is:unneeded, is:shared, side:client"],
+    ["@author", "In the Mods, Packs and Add mods search boxes: only what that author made"],
     ["Esc", "Close a dialog or menu, or clear the selection"],
     ["Ctrl+Enter", "Save a note"],
     ["Ctrl+T / Ctrl+W", "New tab / close tab"],
@@ -10481,7 +10561,7 @@ function rowStripe(r) {
     ] },
     { id: "layout", group: "Looks", title: "Layout", items: [
       { key: "navPlace", label: "Tabs", choices: [["top", "Top"], ["left", "Left"]] },
-      { key: "pageWidth", label: "Page width", choices: [["narrow", "Narrow"], ["normal", "Normal"], ["wide", "Wide"], ["full", "Full"]] },
+      { key: "pageWidth", label: "Page width", desc: "Add mods follows it.", choices: [["narrow", "Narrow"], ["normal", "Normal"], ["wide", "Wide"], ["full", "Full"]] },
       { key: "sidePanels", label: "Mod filters", desc: "Hidden leaves the search box (#tag works there).", choices: [["both", "Both sides"], ["left", "Left"], ["right", "Right"], ["hidden", "Hidden"]] },
       { key: "toastPlace", label: "Notices", choices: [["right", "Corner"], ["center", "Middle"], ["top", "Top"]], half: true },
       { key: "motion", label: "Animation", choices: [["system", "Windows"], ["on", "Always"], ["reduce", "Reduced"]], half: true },

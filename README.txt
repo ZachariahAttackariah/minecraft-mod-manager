@@ -96,7 +96,8 @@ Mods page
   CurseForge at its top). A mod on both sites shows once, marked with both, and installs from Modrinth.
   Pairs are found by the same file on both sites (CurseForge's file hashes looked up on Modrinth), or the
   same slug with the same name or source repository; hover the Modrinth mark to see which.
-  If Modrinth has no file for your version and loader, CurseForge's is used instead.
+  If Modrinth has no file for your version and loader, CurseForge's is used instead. Type @name to see
+  everything an author made. The window is as wide as Settings > Layout > Page width allows.
   Filters beside the search box: category (both sites), and side (Client only / Works on a server;
   Modrinth only, since CurseForge doesn't say). "More like this" on a result searches its category.
   The list is in the middle, with "Where each jar installs" (client / server) on the left and the tags
@@ -133,7 +134,8 @@ Mods page
   largest first. Filters, the search and the sort are remembered for each mods folder.
   Keys in the list: arrow keys move (Shift extends the selection), Enter opens a mod's details (so does a
   double-click), Space turns the selected mods off (or on), Delete deletes them.
-  The search box also takes #tag and -#tag (with / without a tag), is:on, is:off, is:update, is:new,
+  The search box finds mods by name, file name or author (@name for authors only; those found by author
+  show the name, below the rest). It also takes #tag and -#tag (with / without a tag), is:on, is:off, is:update, is:new,
   is:pinned, is:noted, is:unneeded and side:client / server / both / none, mixed with plain words.
   A jar added or changed in the last three days shows "new". On the Libraries page, a library no mod
   that's on requires shows "not needed" (it may still be used optionally, so check before removing it).
@@ -172,7 +174,7 @@ Packs
   Open folder, Check for updates / Update, and delete (to the Recycle Bin). Like the mod list, each pack
   has a box to select it (click the row, Shift+click for a range, or the box in the bar for all), and the
   bar acts on the selected ones: Update, Turn on / Turn off (resource packs) and Delete. Packs from Modrinth show their
-  name, description and icon, and any update.
+  name, description and icon, and any update. The box above the list finds packs by name, description or author.
   Resource packs .... On / Turn on edits the game's list of resource packs (options.txt); the one turned on
                       last wins when two change the same thing. Close the game first.
   Shader packs ...... Use picks the shader the game starts with; "Turn shaders off" switches them off.

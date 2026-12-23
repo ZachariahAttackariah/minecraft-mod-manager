@@ -20,6 +20,7 @@ namespace MinecraftModManager
     {
         public string Id, Version, Name, Description;
         public string Logo; // path of its logo inside the jar, if it names one
+        public string[] Authors = new string[0];
     }
 
     sealed class DepInfo
@@ -110,6 +111,7 @@ namespace MinecraftModManager
                 meta.Kind = kind;
                 List<KeyValuePair<string, Dictionary<string, string>>> sections = ParseToml(toml);
                 string topLogo = Val(sections[0].Value, "logoFile"); // some jars name it once for all their mods
+                string topAuthors = Val(sections[0].Value, "authors");
                 if (string.Equals(Val(sections[0].Value, "clientSideOnly"), "true", StringComparison.OrdinalIgnoreCase))
                 {
                     meta.Side = "client";
@@ -132,7 +134,8 @@ namespace MinecraftModManager
                         string version = Val(v, "version");
                         if (version != null && version.Contains("${file.jarVersion}")) version = jarVersion;
                         if (version != null && version.Contains("${")) version = null;
-                        meta.Mods.Add(new ModInfo { Id = id, Version = version, Name = Val(v, "displayName") ?? id, Description = Val(v, "description"), Logo = Val(v, "logoFile") ?? topLogo });
+                        meta.Mods.Add(new ModInfo { Id = id, Version = version, Name = Val(v, "displayName") ?? id, Description = Val(v, "description"), Logo = Val(v, "logoFile") ?? topLogo,
+                            Authors = JarAuthors(Val(v, "authors") ?? topAuthors, toml) });
                     }
                     else if (section.Key.StartsWith("dependencies.", StringComparison.OrdinalIgnoreCase))
                     {
@@ -177,7 +180,8 @@ namespace MinecraftModManager
                             return f.Success && f.Groups[1].Value.Length > 0 ? f.Groups[1].Value : null;
                         };
                         string id = field("modId");
-                        if (id != null) meta.Mods.Add(new ModInfo { Id = id, Version = field("version"), Name = field("displayName") ?? id, Description = field("description"), Logo = field("logoFile") });
+                        if (id != null) meta.Mods.Add(new ModInfo { Id = id, Version = field("version"), Name = field("displayName") ?? id, Description = field("description"), Logo = field("logoFile"),
+                            Authors = JarAuthors(field("authors") ?? topAuthors, toml) });
                     }
                 }
                 return;
@@ -207,8 +211,11 @@ namespace MinecraftModManager
                         foreach (string depId in depends.Keys)
                             meta.Deps.Add(new DepInfo { Owner = ownId, Id = depId, Type = "required", Side = environment == "client" ? "CLIENT" : environment == "server" ? "SERVER" : "BOTH" });
                     string id = S(json, "id");
+                    // Fabric lists its authors as names or as { name, contact }; Quilt as { name: what they did }.
+                    var makers = D(Get(D(Get(json, "metadata")), "contributors"));
                     if (id != null) meta.Mods.Add(new ModInfo { Id = id, Version = S(json, "version"), Name = S(json, "name") ?? S(D(Get(json, "metadata")), "name") ?? id,
-                        Logo = FabricIcon(Get(json, "icon") ?? Get(D(Get(json, "metadata")), "icon")) });
+                        Logo = FabricIcon(Get(json, "icon") ?? Get(D(Get(json, "metadata")), "icon")),
+                        Authors = AuthorNames(A(Get(json, "authors")).Select(a => a as string ?? S(D(a), "name")).Concat(makers == null ? new string[0] : makers.Keys.ToArray())) });
                     foreach (object alias in A(Get(json, "provides")))
                     {
                         string a = alias as string ?? S(D(alias), "id");

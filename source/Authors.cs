@@ -1,9 +1,11 @@
 // Authors: clicking an author's name (a search result, or a mod's details) shows everything of theirs in Add mods,
 // with switches for their mods, resource packs, data packs and shader packs. The searches take an author filter:
 // Modrinth's by username (the "author" its search results carry) or by organisation, CurseForge's by author id.
+// The search boxes over the Mods and Packs lists find what's installed by its authors (InstalledAuthors).
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
@@ -171,6 +173,106 @@ namespace MinecraftModManager
             catch (UserError) { return null; }   // not kept: asked again next time
             lock (AuthorByProject) AuthorByProject[projectId] = author;
             return author;
+        }
+
+        // ---- Who made what's installed, for the search boxes over the lists ----
+
+        // Names tidied for the lists: one space between words, no "Made by", no placeholder a build never filled in.
+        static string[] AuthorNames(IEnumerable<string> names)
+        {
+            return names.Where(n => n != null && !n.Contains("${"))
+                .Select(n => Regex.Replace(Regex.Replace(n, @"\s+", " ").Trim(), @"^(made )?by ", "", RegexOptions.IgnoreCase))
+                .Where(n => n.Length > 0).Select(n => n.Length > 60 ? n.Substring(0, 60).TrimEnd() + "…" : n)
+                .Distinct(StringComparer.OrdinalIgnoreCase).Take(40).ToArray();
+        }
+
+        // A mods.toml's authors: "Vazkii, quat" is two; some write a list, ["Vazkii", "quat"], which can run over
+        // several lines (ParseToml reads line by line, so it's taken from the text).
+        static string[] JarAuthors(string value, string toml)
+        {
+            if (value == null) return new string[0];
+            if (!value.StartsWith("[")) return AuthorNames(value.Split(',', ';', '\n'));
+            Match list = Regex.Match(toml, @"(?ms)^\s*authors\s*=\s*\[(.*?)\]");
+            return AuthorNames(Regex.Matches(list.Success ? list.Groups[1].Value : value, "\"([^\"]*)\"|'([^']*)'").Cast<Match>()
+                .Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value));
+        }
+
+        // Modrinth project id -> the names on its page: its organisation, then the people on its team.
+        static readonly Dictionary<string, string[]> NamesByProject = new Dictionary<string, string[]>();
+
+        // What Modrinth and CurseForge call the authors of the mods here, or of the packs in one folder: file name ->
+        // names. The page asks once its list shows, so the list never waits for this; the names inside the jars come
+        // with the list itself. A file whose site doesn't answer is left out and asked about again another time.
+        static Dictionary<string, object> InstalledAuthors(string kind, string placeId)
+        {
+            var names = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+            List<FileInfo> rest;
+            lock (ModrinthLock)
+            {
+                List<FileInfo> files = kind == "mods"
+                    ? (Directory.Exists(modsDir) ? new DirectoryInfo(modsDir).GetFiles().Where(f => JarName.IsMatch(f.Name)).ToList() : new List<FileInfo>())
+                    : PackEntries(FindPlace(kind, placeId).Dir).OfType<FileInfo>().ToList();
+                var projects = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (KeyValuePair<string, string> file in IdentifyFiles(files)) projects[file.Key] = S(VersionByHash[file.Value], "project_id");
+                try { FetchNames(projects.Values); } catch (UserError) { }
+                foreach (KeyValuePair<string, string> file in projects)
+                {
+                    string[] found;
+                    if (file.Value != null && NamesByProject.TryGetValue(file.Value, out found)) names[file.Key] = found;
+                }
+                rest = files.Where(f => projects.ContainsKey(f.Name) && projects[f.Name] == null).ToList();
+            }
+            // The rest is CurseForge's, or neither's. Outside the lock, so a big pack being read here doesn't hold up
+            // Add mods. (One too big to read for this keeps to its name.)
+            List<FileInfo> readable = CfReady ? rest.Where(f => kind == "mods" || f.Length < 256L * 1024 * 1024).ToList() : new List<FileInfo>();
+            try
+            {
+                Dictionary<string, Dictionary<string, object>> matches = readable.Count == 0 ? null : CfIdentify(readable);
+                foreach (FileInfo f in rest)
+                {
+                    Dictionary<string, object> match = null;
+                    if (matches != null && !matches.TryGetValue(f.Name, out match) && kind == "mods") match = CfLooseMatch(f);
+                    names[f.Name] = match == null ? new string[0] : AuthorNames(CfAuthors(new object[] { CfMod(CfId(Get(match, "id"))) }).Select(a => S(a, "name")));
+                }
+            }
+            catch (UserError) { }
+            return Obj("ok", true, "names", names);
+        }
+
+        // Asks Modrinth who made these projects, a hundred at a time: their teams, and beside them their organisations.
+        // Once per project.
+        static void FetchNames(IEnumerable<string> ids)
+        {
+            List<Dictionary<string, object>> ask = ids.Where(id => id != null && ProjectById.ContainsKey(id) && !NamesByProject.ContainsKey(id)).Distinct()
+                .Select(id => ProjectById[id]).ToList();
+            if (ask.Count == 0) return;
+            Func<string, string, List<Func<object[]>>> pages = (key, url) =>
+            {
+                string[] all = ask.Select(p => S(p, key)).Where(x => x != null).Distinct().ToArray();
+                return Enumerable.Range(0, (all.Length + 99) / 100)
+                    .Select(i => (Func<object[]>)(() => A(HttpJson("GET", url + JsonArrayParam(all.Skip(i * 100).Take(100).ToArray()), null)))).ToList();
+            };
+            List<Func<object[]>> teams = pages("team", ModrinthApi + "/teams?ids="), orgs = pages("organization", "https://api.modrinth.com/v3/organizations?ids=");
+            List<object[]> answers = AllAtOnce(teams.Concat(orgs).ToList());
+            var team = new Dictionary<string, List<string>>();
+            foreach (Dictionary<string, object> member in answers.Take(teams.Count).SelectMany(x => x).SelectMany(A).Select(D).Where(m => m != null))
+            {
+                string id = S(member, "team_id");
+                if (id == null) continue;
+                if (!team.ContainsKey(id)) team[id] = new List<string>();
+                string name = S(D(Get(member, "user")), "username");
+                if (S(member, "role") == "Owner") team[id].Insert(0, name); else team[id].Add(name);
+            }
+            var org = new Dictionary<string, string>();
+            foreach (Dictionary<string, object> o in answers.Skip(teams.Count).SelectMany(x => x).Select(D).Where(o => o != null && S(o, "id") != null)) org[S(o, "id")] = S(o, "name");
+            foreach (Dictionary<string, object> p in ask)
+            {
+                string orgName;
+                List<string> people;
+                org.TryGetValue(S(p, "organization") ?? "", out orgName);
+                team.TryGetValue(S(p, "team") ?? "", out people);
+                NamesByProject[S(p, "id")] = AuthorNames(new[] { orgName }.Concat(people ?? new List<string>()));
+            }
         }
     }
 }

@@ -469,6 +469,9 @@ namespace MinecraftModManager
                         case "/api/author/find":
                             result = FindAuthor(req.QueryString["name"], req.QueryString["site"], req.QueryString["project"]);
                             break;
+                        case "/api/authors":
+                            result = InstalledAuthors(req.QueryString["kind"], req.QueryString["place"]);
+                            break;
                         case "/api/project/versions":
                             result = PreviewVersions(req.QueryString["id"], req.QueryString["kind"]);
                             break;
@@ -1133,12 +1136,12 @@ namespace MinecraftModManager
                 foreach (FileInfo file in jars)
                 {
                     string[] info = GetJarInfo(file);
-                    ModInfo main = GetJarMeta(file).Mods.FirstOrDefault();
+                    ModInfo main = GetJarMeta(file).Mods.FirstOrDefault(), named = MainMod(GetJarMeta(file));
                     int needers;
                     requiredBy.TryGetValue(file.Name, out needers);
                     files.Add(Obj("name", file.Name, "size", file.Length, "modified", file.LastWriteTimeUtc.ToString("o"),
                         "modId", info[0], "displayName", info[1], "logo", main != null && main.Logo != null, "requiredBy", needers, "description", JarDescription(main),
-                        "version", main != null && main.Version != null && !main.Version.Contains("${") ? main.Version : null));
+                        "version", main != null && main.Version != null && !main.Version.Contains("${") ? main.Version : null, "authors", named == null ? null : named.Authors));
                 }
                 try { tagsText = TagsTextFor(dir); } catch (Exception) { tagsText = null; } // (TagsFile.cs)
             }
