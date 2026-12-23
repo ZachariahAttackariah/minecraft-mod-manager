@@ -9,7 +9,7 @@ and after an update it offers what's new since the last time it was opened.
 - On a phone, hints say tap and hold instead of click and right-click, and what only helps at the PC is left out (keyboard shortcuts, Open in Notepad, Show in folder).
 - Searching by author (type @name in Add mods, or pick an author's name) also finds organisations such as CaffeineMC and Team Resourceful, and names with spaces. Picking a name from one site looks for the same author on the other. An author with nothing of the kind on show gets buttons to what they do make.
 - The search boxes on the Mods and Packs pages find authors too: type a name, or @name for authors only. What was found by its author shows the name, below what was found by its own. The names come from the mods themselves, Modrinth and CurseForge.
-- Add mods opens wider, with two results side by side, and follows Page width (Settings › Layout).
+- Add mods opens wider, and follows Page width (Settings › Layout).
 - Fixed: on a phone, the menu beside Add mods opened near the top of the screen, and tapping outside a menu to close it could select the search box.
 - Fixed: on a phone, a config file opened out of sight below the list of files, and Clear was off the screen when mods were selected.
 - Fixed: with both sites on, Add mods could freeze when the results didn't fill the window: for an author who is on only one of the sites, or with a side picked.
